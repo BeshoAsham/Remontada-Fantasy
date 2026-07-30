@@ -24,9 +24,14 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
 body {
   min-height: 100vh;
+  min-height: 100dvh;
   margin: 0;
   direction: rtl;
   font-family: var(--font-body);
@@ -55,6 +60,8 @@ body::before {
 
 a { color: inherit; text-decoration: none; }
 button, input, select, textarea { font: inherit; }
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+button, a { touch-action: manipulation; }
 img { max-width: 100%; display: block; }
 
 .app-shell {
@@ -86,6 +93,7 @@ img { max-width: 100%; display: block; }
   align-items: center;
   gap: 12px;
   min-width: 0;
+  max-width: 100%;
 }
 
 .brand-mark {
@@ -108,6 +116,8 @@ img { max-width: 100%; display: block; }
   font-size: clamp(1.05rem, 3vw, 1.45rem);
   letter-spacing: 0.04em;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .brand-title span { color: var(--muted); font-size: 0.82rem; }
 
@@ -137,6 +147,9 @@ img { max-width: 100%; display: block; }
   margin: 16px 0 0;
 }
 .mobile-nav a {
+  min-height: 44px;
+  display: grid;
+  place-items: center;
   color: var(--muted);
   border: 1px solid var(--line);
   background: rgba(255,255,255,0.05);
@@ -164,6 +177,7 @@ img { max-width: 100%; display: block; }
     linear-gradient(135deg, rgba(6,19,41,0.94), rgba(11,31,58,0.82)),
     radial-gradient(circle at 20% 20%, rgba(253,185,19,0.25), transparent 30%);
   box-shadow: var(--shadow);
+  min-width: 0;
 }
 .hero-card::after {
   content: '';
@@ -199,6 +213,7 @@ img { max-width: 100%; display: block; }
   font-size: clamp(2.5rem, 10vw, 6.6rem);
   line-height: 0.86;
   letter-spacing: -0.06em;
+  overflow-wrap: anywhere;
 }
 .hero h1 span { color: var(--orange); }
 .hero p {
@@ -222,6 +237,9 @@ img { max-width: 100%; display: block; }
   backdrop-filter: blur(16px);
 }
 .stat-card { padding: 18px; }
+.stat-card, .summary-card, .panel, .score-card, .leaderboard-row, .mini-row, .player-row {
+  min-width: 0;
+}
 .stat-card span { display: block; color: var(--muted); font-size: 0.82rem; }
 .stat-card strong { display: block; margin-top: 8px; font-family: var(--font-heading); font-size: 2rem; color: var(--gold); }
 
@@ -236,6 +254,7 @@ img { max-width: 100%; display: block; }
   justify-content: space-between;
   gap: 14px;
   margin-bottom: 16px;
+  min-width: 0;
 }
 .panel-title { margin: 0; font-family: var(--font-heading); font-size: clamp(1.35rem, 4vw, 2rem); }
 .panel-subtitle { margin: 4px 0 0; color: var(--muted); font-size: 0.92rem; }
@@ -267,6 +286,7 @@ img { max-width: 100%; display: block; }
   background: linear-gradient(90deg, rgba(255,255,255,0.08), rgba(255,255,255,0.03));
   overflow: hidden;
   animation: riseIn 420ms ease both;
+  min-width: 0;
 }
 .leaderboard-row::before {
   content: '';
@@ -336,6 +356,7 @@ img { max-width: 100%; display: block; }
   border-radius: 16px;
   background: rgba(255,255,255,0.055);
   border: 1px solid rgba(255,255,255,0.08);
+  min-width: 0;
 }
 .mini-row strong { font-weight: 800; }
 .mini-row small { display: block; color: var(--muted); margin-top: 3px; }
@@ -364,6 +385,7 @@ img { max-width: 100%; display: block; }
   border: 1px solid var(--line);
   background: linear-gradient(135deg, rgba(6,19,41,0.94), rgba(16,43,80,0.78));
   box-shadow: var(--shadow);
+  min-width: 0;
 }
 .team-profile .team-logo, .team-profile .logo-fallback { width: 96px; height: 96px; font-size: 2rem; }
 .team-profile h1 { margin: 0; font-family: var(--font-heading); font-size: clamp(2.2rem, 8vw, 4.2rem); line-height: 1; }
@@ -387,6 +409,7 @@ img { max-width: 100%; display: block; }
   border-radius: 16px;
   background: rgba(255,255,255,0.055);
   border: 1px solid rgba(255,255,255,0.08);
+  min-width: 0;
 }
 .player-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
@@ -422,12 +445,14 @@ img { max-width: 100%; display: block; }
 .field label { color: var(--white); font-weight: 800; }
 .field input, .field select, .field textarea {
   width: 100%;
+  min-height: 48px;
   color: var(--white);
   border: 1px solid rgba(255,255,255,0.16);
   border-radius: 14px;
   background: rgba(255,255,255,0.08);
   padding: 12px 14px;
   outline: none;
+  font-size: 16px;
 }
 .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--orange); box-shadow: 0 0 0 3px rgba(249,115,22,0.14); }
 .field select option {
@@ -447,12 +472,13 @@ img { max-width: 100%; display: block; }
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 44px;
+  min-height: 48px;
   border: 0;
   border-radius: 999px;
   padding: 11px 18px;
   cursor: pointer;
   font-weight: 900;
+  text-align: center;
 }
 .primary-button { color: var(--navy-950); background: linear-gradient(135deg, var(--gold), var(--orange)); box-shadow: 0 14px 26px rgba(249,115,22,0.24); }
 .ghost-button { color: var(--white); background: rgba(255,255,255,0.08); border: 1px solid var(--line); }
@@ -473,14 +499,261 @@ img { max-width: 100%; display: block; }
   .team-profile { grid-template-columns: auto 1fr; }
 }
 
+@media (max-width: 759px) {
+  body {
+    padding-bottom: calc(78px + env(safe-area-inset-bottom));
+  }
+
+  .app-shell {
+    width: min(100% - 24px, 1180px);
+    padding: 12px 0 28px;
+  }
+
+  .site-header {
+    position: relative;
+    top: auto;
+    border-radius: 24px;
+    padding: 12px;
+  }
+
+  .brand-title strong {
+    max-width: calc(100vw - 116px);
+    font-size: 1.05rem;
+  }
+
+  .brand-title span {
+    font-size: 0.76rem;
+  }
+
+  .mobile-nav {
+    position: fixed;
+    inset-inline: 10px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    z-index: 40;
+    margin: 0;
+    padding: 8px;
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 22px;
+    background: rgba(6, 19, 41, 0.92);
+    box-shadow: 0 18px 54px rgba(0,0,0,0.44);
+    backdrop-filter: blur(18px);
+  }
+
+  .hero {
+    margin: 18px 0;
+    gap: 14px;
+  }
+
+  .hero-card {
+    min-height: 250px;
+    border-radius: 24px;
+    padding: 24px 20px;
+  }
+
+  .hero-card::after {
+    width: 210px;
+    height: 210px;
+    border-width: 18px;
+    inset-inline-end: -76px;
+    bottom: -72px;
+  }
+
+  .hero-kicker {
+    letter-spacing: 0.04em;
+    font-size: 0.88rem;
+  }
+
+  .hero-kicker::before {
+    width: 30px;
+  }
+
+  .hero h1 {
+    font-size: clamp(2.65rem, 17vw, 4.7rem);
+    line-height: 0.95;
+    letter-spacing: -0.02em;
+  }
+
+  .hero p {
+    font-size: 0.98rem;
+    line-height: 1.8;
+  }
+
+  .hero-stats {
+    gap: 10px;
+  }
+
+  .stat-card {
+    padding: 14px;
+    border-radius: 18px;
+  }
+
+  .stat-card strong {
+    font-size: clamp(1.35rem, 8vw, 1.9rem);
+    overflow-wrap: anywhere;
+  }
+
+  .grid-layout {
+    gap: 14px;
+  }
+
+  .panel {
+    border-radius: 22px;
+    padding: 16px;
+  }
+
+  .panel-header {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .panel-title {
+    font-size: clamp(1.25rem, 7vw, 1.75rem);
+  }
+
+  .leaderboard-list,
+  .list-stack,
+  .player-table {
+    gap: 9px;
+  }
+
+  .leaderboard-row {
+    grid-template-columns: 42px minmax(0, 1fr);
+    gap: 10px;
+    min-height: auto;
+    padding: 11px;
+    border-radius: 18px;
+  }
+
+  .rank-badge {
+    width: 40px;
+    height: 40px;
+    border-radius: 13px;
+    font-size: 1.15rem;
+  }
+
+  .team-cell {
+    gap: 10px;
+  }
+
+  .team-logo,
+  .player-avatar {
+    width: 42px;
+    height: 42px;
+  }
+
+  .team-name {
+    font-size: 0.98rem;
+  }
+
+  .team-meta {
+    font-size: 0.76rem;
+  }
+
+  .points-cell {
+    grid-column: 1 / -1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    text-align: right;
+    padding-top: 9px;
+    border-top: 1px solid var(--line);
+  }
+
+  .points-cell strong {
+    font-size: 1.55rem;
+  }
+
+  .mini-row {
+    align-items: flex-start;
+    padding: 11px;
+    border-radius: 15px;
+  }
+
+  .mini-row > div {
+    min-width: 0;
+  }
+
+  .value-chip {
+    padding: 6px 9px;
+    font-size: 0.92rem;
+  }
+
+  .team-hero {
+    margin: 18px 0;
+  }
+
+  .team-profile {
+    justify-items: center;
+    text-align: center;
+    border-radius: 24px;
+  }
+
+  .team-profile .team-logo,
+  .team-profile .logo-fallback {
+    width: 84px;
+    height: 84px;
+  }
+
+  .team-summary {
+    gap: 10px;
+  }
+
+  .summary-card {
+    padding: 14px;
+  }
+
+  .summary-card strong {
+    font-size: 1.28rem;
+    overflow-wrap: anywhere;
+  }
+
+  .player-row {
+    grid-template-columns: 1fr;
+    align-items: flex-start;
+  }
+
+  .player-row .value-chip {
+    justify-self: stretch;
+    text-align: center;
+  }
+
+  .auth-page {
+    min-height: 100dvh;
+    align-items: start;
+    padding: 16px;
+  }
+
+  .auth-card {
+    margin-top: 4vh;
+    border-radius: 24px;
+  }
+}
+
 @media (max-width: 520px) {
   .app-shell { width: min(100% - 20px, 1180px); padding-top: 10px; }
   .site-header { border-radius: 22px; align-items: flex-start; }
   .brand-mark { width: 40px; height: 40px; }
   .brand-title span { display: none; }
-  .leaderboard-row { grid-template-columns: 42px 1fr; }
-  .points-cell { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; text-align: right; padding-top: 8px; border-top: 1px solid var(--line); }
   .team-summary, .power-grid, .hero-stats { grid-template-columns: 1fr; }
+  .mobile-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .mobile-nav a { font-size: 0.78rem; padding: 8px 4px; }
+}
+
+@media (max-width: 390px) {
+  .app-shell { width: min(100% - 14px, 1180px); }
+  .site-header { padding: 10px; }
+  .brand-mark { width: 36px; height: 36px; }
+  .brand-title strong { max-width: calc(100vw - 96px); font-size: 0.96rem; }
+  .hero-card { padding: 20px 16px; }
+  .panel { padding: 14px; }
+  .leaderboard-row { grid-template-columns: 38px minmax(0, 1fr); }
+  .rank-badge { width: 36px; height: 36px; }
+  .team-logo, .player-avatar { width: 38px; height: 38px; }
+  .team-cell { gap: 8px; }
+  .mini-row { display: grid; }
+  .value-chip { justify-self: stretch; text-align: center; }
 }
 
 .section-spacer { margin-top: 22px; }

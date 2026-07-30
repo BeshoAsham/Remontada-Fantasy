@@ -135,3 +135,133 @@
   .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .field-wide { grid-column: 1 / -1; }
 }
+
+.admin-layout,
+.admin-card,
+.form-grid,
+.management-tabs,
+.mini-form,
+.transaction-card,
+.transaction-top {
+  min-width: 0;
+}
+
+.checkbox-field {
+  align-items: flex-start;
+}
+
+.checkbox-field input {
+  flex: 0 0 auto;
+  margin-top: 3px;
+}
+
+.checkbox-field span {
+  min-width: 0;
+  line-height: 1.7;
+}
+
+.preview-line {
+  min-width: 0;
+}
+
+.preview-line span:last-child {
+  overflow-wrap: anywhere;
+}
+
+.admin-actions button {
+  flex: 1 1 180px;
+}
+
+.transaction-top strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mini-form h3 {
+  margin: 0;
+  font-family: var(--font-heading);
+}
+
+@media (max-width: 899px) {
+  .admin-layout {
+    margin-top: 18px;
+    gap: 14px;
+  }
+
+  .admin-card {
+    border-radius: 24px;
+    padding: 18px;
+  }
+
+  .admin-card h1 {
+    font-size: clamp(1.8rem, 9vw, 2.6rem);
+    line-height: 1.05;
+  }
+
+  .admin-card h2 {
+    font-size: clamp(1.35rem, 7vw, 1.8rem);
+  }
+
+  .admin-card p {
+    font-size: 0.94rem;
+    line-height: 1.75;
+  }
+
+  .preview-box {
+    border-radius: 16px;
+    padding: 14px;
+  }
+
+  .preview-line,
+  .transaction-top {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 560px) {
+  .admin-card {
+    padding: 16px;
+  }
+
+  .form-grid,
+  .form-stack,
+  .management-tabs,
+  .mini-form {
+    gap: 12px;
+  }
+
+  .checkbox-field {
+    padding: 12px;
+  }
+
+  .preview-line {
+    display: grid;
+    gap: 4px;
+  }
+
+  .preview-line span:last-child {
+    text-align: right;
+  }
+
+  .admin-actions {
+    display: grid;
+  }
+
+  .admin-actions button,
+  .mini-form button {
+    width: 100%;
+  }
+
+  .transaction-top {
+    display: grid;
+  }
+
+  .transaction-top .value-chip {
+    justify-self: stretch;
+    text-align: center;
+  }
+
+  .transaction-meta {
+    font-size: 0.8rem;
+  }
+}

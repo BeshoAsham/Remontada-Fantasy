@@ -10,7 +10,10 @@
 .display-body {
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   min-height: 100vh;
+  min-height: 100dvh;
+  padding-bottom: 0;
   overflow: hidden;
   background: #030A18;
   color: var(--white);
@@ -86,6 +89,7 @@
   display: grid;
   grid-template-rows: 104px minmax(0, 1fr) 78px 68px;
   gap: 18px;
+  min-width: 0;
 }
 
 .broadcast-header,
@@ -107,6 +111,7 @@
   gap: 18px;
   border-radius: 30px;
   padding: 12px;
+  min-width: 0;
 }
 
 .conference-logo {
@@ -118,6 +123,7 @@
   border-radius: 22px;
   background: linear-gradient(135deg, rgba(249,115,22,0.18), rgba(253,185,19,0.08));
   border: 1px solid rgba(249,115,22,0.32);
+  min-width: 0;
 }
 
 .logo-orbit {
@@ -141,6 +147,9 @@
   font-size: 1.65rem;
   letter-spacing: 0.05em;
   line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .conference-logo small {
@@ -166,6 +175,7 @@
   border-radius: 20px;
   background: rgba(255,255,255,0.055);
   border: 1px solid rgba(255,255,255,0.1);
+  min-width: 0;
 }
 
 .activity-cell span {
@@ -177,6 +187,7 @@
   font-family: var(--font-heading);
   font-size: clamp(1rem, 1.4vw, 1.55rem);
   line-height: 1;
+  overflow-wrap: anywhere;
 }
 
 .activity-main {
@@ -191,6 +202,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 410px;
   gap: 18px;
+  min-width: 0;
 }
 
 .ranking-arena {
@@ -218,6 +230,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  min-width: 0;
 }
 
 .broadcast-kicker,
@@ -296,6 +309,7 @@
   overflow: hidden;
   transform: translateZ(0);
   transition: border-color 420ms ease, background 420ms ease, box-shadow 420ms ease;
+  min-width: 0;
 }
 
 .team-card::before {
@@ -551,6 +565,7 @@
   display: grid;
   grid-template-rows: 270px minmax(0, 1fr);
   gap: 18px;
+  min-width: 0;
 }
 
 .top-player-panel,
@@ -685,6 +700,7 @@
   align-items: center;
   min-height: 78px;
   animation: feedSlide 520ms ease both;
+  min-width: 0;
 }
 .feed-item.is-new { border-color: rgba(253,185,19,0.42); box-shadow: 0 0 30px rgba(253,185,19,0.13); }
 .feed-points {
@@ -929,7 +945,7 @@
 
 @media (max-width: 1100px) {
   .display-body { overflow: auto; }
-  .broadcast-stage { width: min(100% - 24px, 980px); height: auto; min-height: 100vh; grid-template-rows: auto auto auto auto; overflow: visible; }
+  .broadcast-stage { width: min(100% - 24px, 980px); height: auto; min-height: 100dvh; grid-template-rows: auto auto auto auto; overflow: visible; padding-bottom: 18px; }
   .broadcast-header { grid-template-columns: 1fr; border-radius: 24px; }
   .activity-strip { grid-template-columns: repeat(2, 1fr); }
   .broadcast-grid { grid-template-columns: 1fr; }
@@ -958,6 +974,283 @@
   .top-player-panel .panel-label { max-width: 100%; padding-left: 60px; }
   .rating-disc { width: 46px; height: 46px; font-size: 1.12rem; }
   .ticker-brand { display: none; }
+}
+
+@media (max-width: 520px) {
+  .stadium-lights,
+  .stadium-fog,
+  .stadium-particles,
+  .tactical-lines {
+    inset: -6%;
+  }
+
+  .broadcast-stage {
+    width: min(100% - 12px, 520px);
+    gap: 12px;
+  }
+
+  .broadcast-header {
+    gap: 10px;
+    padding: 10px;
+  }
+
+  .conference-logo {
+    border-radius: 18px;
+  }
+
+  .conference-logo strong {
+    font-size: 1.18rem;
+  }
+
+  .conference-logo small {
+    font-size: 0.76rem;
+  }
+
+  .activity-strip {
+    gap: 8px;
+  }
+
+  .activity-cell {
+    border-radius: 16px;
+    padding: 11px 12px;
+  }
+
+  .activity-cell span {
+    font-size: 0.78rem;
+  }
+
+  .activity-cell strong {
+    font-size: 1.05rem;
+  }
+
+  .arena-titlebar,
+  .side-heading,
+  .insight-stage {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .arena-titlebar h1 {
+    font-size: clamp(2rem, 15vw, 3.2rem);
+  }
+
+  .sync-indicator {
+    width: 100%;
+    justify-content: space-between;
+    padding: 9px 12px;
+    font-size: 0.82rem;
+  }
+
+  .ranking-cards {
+    gap: 10px;
+  }
+
+  .ranking-cards.compact .team-card,
+  .ranking-cards.dense .team-card,
+  .team-card {
+    min-height: auto;
+    grid-template-columns: 44px 42px minmax(0, 1fr);
+    gap: 10px;
+    padding: 11px;
+    border-radius: 18px;
+  }
+
+  .ranking-cards.compact .rank-number,
+  .ranking-cards.compact .card-logo,
+  .ranking-cards.dense .rank-number,
+  .ranking-cards.dense .card-logo,
+  .rank-number,
+  .card-logo {
+    width: 42px;
+    height: 42px;
+  }
+
+  .ranking-cards.compact .rank-number,
+  .ranking-cards.dense .rank-number,
+  .rank-number {
+    font-size: 1.28rem;
+    border-radius: 13px;
+  }
+
+  .team-card-main strong,
+  .ranking-cards.compact .team-card-main strong {
+    font-size: 1.2rem;
+    line-height: 1.15;
+  }
+
+  .captain-line {
+    margin-top: 5px;
+    font-size: 0.78rem;
+  }
+
+  .captain-icon {
+    width: 20px;
+    height: 20px;
+    border-radius: 7px;
+  }
+
+  .points-module,
+  .trend-module {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+  }
+
+  .points-module {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10px;
+    text-align: right;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255,255,255,0.1);
+  }
+
+  .points-module strong {
+    font-size: 1.9rem;
+  }
+
+  .trend-module {
+    justify-items: stretch;
+  }
+
+  .trend-pill {
+    justify-content: center;
+    width: 100%;
+    font-size: 0.82rem;
+  }
+
+  .team-progress {
+    width: 100%;
+  }
+
+  .last-activity {
+    font-size: 0.78rem;
+    white-space: normal;
+  }
+
+  .top-player-panel,
+  .live-feed-panel {
+    padding: 14px;
+  }
+
+  .player-showcase {
+    grid-template-columns: 70px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .player-photo,
+  .player-photo-fallback {
+    width: 70px;
+    height: 86px;
+    border-radius: 20px;
+  }
+
+  .player-copy h2 {
+    font-size: 1.45rem;
+    white-space: normal;
+  }
+
+  .player-meta {
+    font-size: 0.78rem;
+  }
+
+  .feed-item {
+    grid-template-columns: 64px minmax(0, 1fr);
+    min-height: auto;
+    padding: 11px;
+    border-radius: 16px;
+  }
+
+  .feed-points {
+    min-height: 46px;
+    border-radius: 14px;
+    font-size: 1.05rem;
+  }
+
+  .feed-copy strong,
+  .feed-copy span {
+    white-space: normal;
+  }
+
+  .insight-stage strong {
+    white-space: normal;
+    font-size: 1.32rem;
+    line-height: 1.35;
+  }
+
+  .sports-ticker {
+    min-height: 56px;
+    border-radius: 18px;
+  }
+
+  .ticker-marquee {
+    gap: 28px;
+    padding-inline: 18px;
+    animation-duration: 26s;
+  }
+
+  .ticker-item {
+    font-size: 0.98rem;
+  }
+
+  .cinematic-card {
+    width: min(100% - 24px, 460px);
+    min-height: 260px;
+    border-radius: 26px;
+    padding: 28px 18px;
+  }
+}
+
+@media (max-width: 380px) {
+  .broadcast-stage {
+    width: min(100% - 8px, 380px);
+  }
+
+  .ranking-arena,
+  .top-player-panel,
+  .live-feed-panel,
+  .insight-stage {
+    padding: 12px;
+  }
+
+  .broadcast-kicker,
+  .panel-label,
+  .insight-label {
+    letter-spacing: 0.03em;
+    font-size: 0.78rem;
+  }
+
+  .broadcast-kicker::before,
+  .panel-label::before,
+  .insight-label::before {
+    width: 22px;
+  }
+
+  .ranking-cards.compact .team-card,
+  .ranking-cards.dense .team-card,
+  .team-card {
+    grid-template-columns: 38px 38px minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .ranking-cards.compact .rank-number,
+  .ranking-cards.compact .card-logo,
+  .ranking-cards.dense .rank-number,
+  .ranking-cards.dense .card-logo,
+  .rank-number,
+  .card-logo {
+    width: 38px;
+    height: 38px;
+  }
+
+  .team-card-main strong {
+    font-size: 1.08rem;
+  }
+
+  .points-module strong {
+    font-size: 1.65rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
