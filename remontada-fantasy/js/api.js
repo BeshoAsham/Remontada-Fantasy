@@ -17,7 +17,7 @@
     const method = (settings.method || 'GET').toUpperCase();
     const data = settings.data || {};
     if (isDemoActive()) return demoRequest(action, method, data);
-    if (!config.API_URL) throw new Error('لم يتم ضبط رابط Google Apps Script في js/config.js.');
+    if (!config.API_URL) throw new Error('لم يتم ضبط رابط الاتصال بقاعدة البيانات.');
 
     const maxRetries = method === 'GET' ? Number(config.RETRY_COUNT || 0) : 0;
     let lastError;
@@ -53,7 +53,7 @@
       try {
         json = JSON.parse(text);
       } catch (error) {
-        throw new Error('استجابة API ليست JSON صالحة. تأكد من نشر Apps Script كـ Web App.');
+        throw new Error('استجابة قاعدة البيانات غير صالحة. تأكد من نشر خدمة الاتصال.');
       }
       if (!response.ok || !json.success) throw new Error(json.error || 'تعذر تنفيذ الطلب.');
       return json;
@@ -189,7 +189,7 @@
       }
       else if (action === 'getDisplayMeta') result = demoDisplayMeta();
       else if (action === 'login') result = demoLogin(data);
-      else throw new Error('Demo action غير مدعوم: ' + action);
+      else throw new Error('طلب تجريبي غير مدعوم.');
     } else {
       if (action === 'addTransaction') result = demoAddTransaction(state, data);
       else if (action === 'undoTransaction') result = demoUndoTransaction(state, data);
@@ -198,7 +198,7 @@
       else if (action === 'createTeam') result = demoCreateTeam(state, data);
       else if (action === 'createPlayer') result = demoCreatePlayer(state, data);
       else if (action === 'updateCaptain') result = demoUpdateCaptain(state, data);
-      else throw new Error('Demo action غير مدعوم: ' + action);
+      else throw new Error('طلب تجريبي غير مدعوم.');
       saveDemoState(state);
     }
     return { success: true, data: result, error: null };
@@ -206,7 +206,7 @@
 
   function demoLogin(data) {
     if (!String(data.username || '').trim() || !String(data.pin || '').trim()) throw new Error('اكتب اسم المستخدم والرقم السري.');
-    return { token: 'demo-' + makeTransactionId('SESSION'), display_name: 'مسؤول Demo', expires_in_seconds: 21600 };
+    return { token: 'demo-' + makeTransactionId('SESSION'), display_name: 'مسؤول تجريبي', expires_in_seconds: 21600 };
   }
 
   function demoDisplayMeta() {
@@ -301,16 +301,16 @@
     const powerName = String(data.power_up || '');
     if (powerName) {
       const power = state.powerUps.filter(function (item) { return item.team_id === teamId && item.power_name === powerName; })[0];
-      if (!power) throw new Error('الـ Power-up غير موجود.');
-      if (power.used) throw new Error('تم استخدام هذا الـ Power-up من قبل.');
+      if (!power) throw new Error('القدرة الخاصة غير موجودة.');
+      if (power.used) throw new Error('تم استخدام هذه القدرة الخاصة من قبل.');
       const effect = applyDemoPower(powerName, base, multiplier, finalPoints, player, String(data.captain_eligible) === 'true');
       multiplier = effect.multiplier;
       finalPoints = effect.finalPoints;
       power.used = true;
       power.used_at = new Date().toISOString();
-      power.used_by = String(data.added_by || 'مسؤول Demo');
+      power.used_by = String(data.added_by || 'مسؤول تجريبي');
     }
-    const transaction = { id: id, created_at: new Date().toISOString(), team_id: teamId, player_id: playerId, base_points: base, multiplier: round(multiplier), final_points: round(finalPoints), reason: reason, activity: activity, type: data.type || (playerId ? 'manual' : 'team'), power_up: powerName, added_by: String(data.added_by || 'مسؤول Demo'), reversed_transaction_id: '', status: 'ACTIVE' };
+    const transaction = { id: id, created_at: new Date().toISOString(), team_id: teamId, player_id: playerId, base_points: base, multiplier: round(multiplier), final_points: round(finalPoints), reason: reason, activity: activity, type: data.type || (playerId ? 'manual' : 'team'), power_up: powerName, added_by: String(data.added_by || 'مسؤول تجريبي'), reversed_transaction_id: '', status: 'ACTIVE' };
     state.transactions.push(transaction);
     return { transaction: transaction };
   }
@@ -323,7 +323,7 @@
     if (target.type === 'undo') throw new Error('لا يمكن التراجع عن حركة تراجع.');
     if (state.transactions.some(function (item) { return txActive(item) && item.reversed_transaction_id === targetId; })) throw new Error('تم التراجع عن هذه الحركة بالفعل.');
     const finalPoints = round(-Number(target.final_points || 0));
-    const transaction = { id: data.undo_transaction_id || makeTransactionId('UNDO'), created_at: new Date().toISOString(), team_id: target.team_id, player_id: target.player_id, base_points: finalPoints, multiplier: 1, final_points: finalPoints, reason: 'تراجع عن: ' + target.reason, activity: target.activity || 'تراجع إداري', type: 'undo', power_up: '', added_by: String(data.added_by || 'مسؤول Demo'), reversed_transaction_id: target.id, status: 'ACTIVE' };
+    const transaction = { id: data.undo_transaction_id || makeTransactionId('UNDO'), created_at: new Date().toISOString(), team_id: target.team_id, player_id: target.player_id, base_points: finalPoints, multiplier: 1, final_points: finalPoints, reason: 'تراجع عن: ' + target.reason, activity: target.activity || 'تراجع إداري', type: 'undo', power_up: '', added_by: String(data.added_by || 'مسؤول تجريبي'), reversed_transaction_id: target.id, status: 'ACTIVE' };
     state.transactions.push(transaction);
     return { transaction: transaction };
   }
@@ -333,11 +333,11 @@
     const teamId = String(data.team_id || '').toUpperCase();
     const powerName = String(data.power_name || data.power_up || '');
     const power = state.powerUps.filter(function (item) { return item.team_id === teamId && item.power_name === powerName; })[0];
-    if (!power) throw new Error('الـ Power-up غير موجود.');
-    if (used && power.used) throw new Error('تم استخدام هذا الـ Power-up من قبل.');
+    if (!power) throw new Error('القدرة الخاصة غير موجودة.');
+    if (used && power.used) throw new Error('تم استخدام هذه القدرة الخاصة من قبل.');
     power.used = used;
     power.used_at = used ? new Date().toISOString() : '';
-    power.used_by = used ? String(data.added_by || 'مسؤول Demo') : '';
+    power.used_by = used ? String(data.added_by || 'مسؤول تجريبي') : '';
     return power;
   }
 
