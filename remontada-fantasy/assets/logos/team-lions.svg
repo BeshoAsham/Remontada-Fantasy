@@ -1,0 +1,6 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="أسود الملعب">
+  <defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FDB913"/></linearGradient></defs>
+  <circle cx="60" cy="60" r="56" fill="#0B1F3A" stroke="url(#g)" stroke-width="7"/>
+  <path d="M34 74c2-22 13-39 31-48 4 12 12 20 24 25-7 2-12 5-16 10 9 2 16 8 20 18-23-10-42-7-59-5Z" fill="url(#g)"/>
+  <text x="60" y="96" fill="#fff" font-size="16" text-anchor="middle" font-family="Arial" font-weight="700">T02</text>
+</svg>

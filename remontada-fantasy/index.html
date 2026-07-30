@@ -1,0 +1,84 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="لوحة ترتيب Remontada Fantasy 2026 لمؤتمر ثانوي.">
+  <title>Remontada Fantasy 2026</title>
+  <link rel="stylesheet" href="css/main.css">
+  <script src="js/config.js" defer></script>
+  <script src="js/api.js" defer></script>
+  <script src="js/leaderboard.js" defer></script>
+</head>
+<body data-page="leaderboard">
+  <div class="app-shell">
+    <header class="site-header">
+      <a class="brand" href="index.html" aria-label="الصفحة الرئيسية">
+        <span class="brand-mark">RF</span>
+        <span class="brand-title"><strong>Remontada Fantasy 2026</strong><span>مؤتمر شباب ثانوي</span></span>
+      </a>
+      <nav class="nav-links" aria-label="التنقل الرئيسي">
+        <a class="active" href="index.html">الترتيب</a>
+        <a href="display.html">شاشة العرض</a>
+        <a href="login.html">الإدارة</a>
+      </nav>
+    </header>
+
+    <nav class="mobile-nav" aria-label="تنقل الموبايل">
+      <a class="active" href="index.html">الترتيب</a>
+      <a href="display.html">العرض</a>
+      <a href="login.html">الإدارة</a>
+      <a href="team.html?id=T01">فريق</a>
+    </nav>
+
+    <main>
+      <section class="hero">
+        <div class="hero-card">
+          <span class="hero-kicker">العودة تبدأ الآن</span>
+          <h1>ريمونتادا <span>Fantasy</span></h1>
+          <p>تابع ترتيب الفرق، أفضل اللاعبين، وآخر حركات النقاط مباشرة أثناء المؤتمر. كل نقطة محسوبة من سجل معاملات واضح وقابل للمراجعة.</p>
+        </div>
+        <div class="hero-stats">
+          <div class="stat-card"><span>عدد الفرق</span><strong data-total-teams>...</strong></div>
+          <div class="stat-card"><span>إجمالي النقاط</span><strong data-total-points>...</strong></div>
+          <div class="stat-card"><span>المتصدر الآن</span><strong data-leader-team>...</strong></div>
+          <div class="stat-card"><span>آخر تحديث</span><strong data-last-updated>...</strong></div>
+        </div>
+      </section>
+
+      <section class="grid-layout">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">لوحة ترتيب الفرق</h2>
+              <p class="panel-subtitle">تحديث تلقائي كل 10 ثواني.</p>
+            </div>
+            <span class="demo-pill" data-demo-badge hidden>وضع تجريبي</span>
+          </div>
+          <div class="leaderboard-list" data-leaderboard-list></div>
+        </div>
+
+        <aside class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">أفضل 5 لاعبين</h2>
+              <p class="panel-subtitle">النقاط الفردية فقط.</p>
+            </div>
+          </div>
+          <div class="list-stack" data-top-players></div>
+
+          <div class="panel-header section-spacer">
+            <div>
+              <h2 class="panel-title">آخر الأحداث</h2>
+              <p class="panel-subtitle">أحدث حركات التسجيل.</p>
+            </div>
+          </div>
+          <div class="list-stack" data-recent-events></div>
+        </aside>
+      </section>
+    </main>
+
+    <p class="footer-note">Remontada Fantasy 2026 - نظام نقاط مباشر لمؤتمر ثانوي</p>
+  </div>
+</body>
+</html>

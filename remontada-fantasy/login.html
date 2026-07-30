@@ -1,0 +1,38 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="تسجيل دخول إدارة Remontada Fantasy 2026.">
+  <title>تسجيل الدخول | Remontada Fantasy 2026</title>
+  <link rel="stylesheet" href="css/main.css">
+  <script src="js/config.js" defer></script>
+  <script src="js/api.js" defer></script>
+  <script src="js/auth.js" defer></script>
+</head>
+<body>
+  <main class="auth-page">
+    <section class="auth-card">
+      <a class="brand" href="index.html" aria-label="الصفحة الرئيسية">
+        <span class="brand-mark">RF</span>
+        <span class="brand-title"><strong>Remontada Fantasy 2026</strong><span>دخول الإدارة</span></span>
+      </a>
+      <h1>تسجيل دخول الإدارة</h1>
+      <p>اكتب اسم المستخدم والرقم السري. لا يتم تخزين الرقم السري في الواجهة، ويتم التحقق من خلال Google Apps Script عند ضبط رابط الـ API.</p>
+      <form class="form-stack" data-login-form>
+        <div class="field">
+          <label for="username">اسم المستخدم</label>
+          <input id="username" name="username" type="text" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="pin">الرقم السري PIN</label>
+          <input id="pin" name="pin" type="password" inputmode="numeric" autocomplete="current-password" required>
+        </div>
+        <button class="primary-button" type="submit">دخول لوحة الإدارة</button>
+        <div data-login-status hidden></div>
+      </form>
+      <p class="security-note">هذه طبقة وصول بسيطة مناسبة لمؤتمر صغير وليست بديلا عن نظام صلاحيات مؤسسي عالي الأمان.</p>
+    </section>
+  </main>
+</body>
+</html>
