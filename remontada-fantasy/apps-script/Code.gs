@@ -1,12 +1,10 @@
 ﻿const SCRIPT_PROPERTIES = PropertiesService.getScriptProperties();
 const SPREADSHEET_ID_KEY = 'SPREADSHEET_ID';
 const SESSION_TTL_SECONDS = 21600;
-const POWER_UP_NAMES = ['Triple Captain', 'Double Points', 'Shield', 'Comeback Boost', 'Golden Goal'];
 const SHEET_HEADERS = {
   Teams: ['id', 'team_name', 'color', 'logo', 'created_at', 'active'],
   Players: ['id', 'player_name', 'team_id', 'image', 'position', 'is_captain', 'is_vice_captain', 'active'],
-  Transactions: ['id', 'created_at', 'team_id', 'player_id', 'base_points', 'multiplier', 'final_points', 'reason', 'activity', 'type', 'power_up', 'added_by', 'reversed_transaction_id', 'status', 'scoring_rule_id'],
-  PowerUps: ['id', 'team_id', 'power_name', 'used', 'used_at', 'used_by'],
+  Transactions: ['id', 'created_at', 'team_id', 'player_id', 'base_points', 'multiplier', 'final_points', 'reason', 'activity', 'type', 'added_by', 'reversed_transaction_id', 'status', 'scoring_rule_id'],
   Admins: ['id', 'username', 'pin', 'display_name', 'active'],
   ScoringRules: ['id', 'category', 'reason', 'default_points', 'applies_to', 'captain_eligible', 'active', 'description', 'display_order'],
   Settings: ['key', 'value']
@@ -30,7 +28,6 @@ function handleRequest_(method, e) {
         getPlayers: getPlayers_,
         getTeamDetails: getTeamDetails_,
         getTransactions: getTransactions_,
-        getPowerUps: getPowerUps_,
         getScoringRules: getScoringRules_,
         getDisplayMeta: getDisplayMeta_,
         login: login_
@@ -42,8 +39,6 @@ function handleRequest_(method, e) {
       const actions = {
         addTransaction: addTransaction_,
         undoTransaction: undoTransaction_,
-        usePowerUp: usePowerUp_,
-        resetPowerUp: resetPowerUp_,
         createTeam: createTeam_,
         createPlayer: createPlayer_,
         updateCaptain: updateCaptain_
@@ -61,50 +56,12 @@ function setupSheets() {
   const ss = getSpreadsheet_();
   Object.keys(SHEET_HEADERS).forEach(function (name) {
     const sheet = ss.getSheetByName(name) || ss.insertSheet(name);
-    ensureHeaders_(sheet, SHEET_HEADERS[name]);
+    ensureSheetHeaders_(name, sheet, SHEET_HEADERS[name]);
   });
   ensureDefaultSettings_();
   return 'تم تجهيز الجداول.';
 }
 
-function seedDemoData() {
-  setupSheets();
-  const now = new Date().toISOString();
-  clearAndWrite_('Teams', [
-    { id: 'T01', team_name: 'نسور الرجوع', color: '#F97316', logo: 'assets/logos/team-falcons.svg', created_at: now, active: true },
-    { id: 'T02', team_name: 'أسود الملعب', color: '#FDB913', logo: 'assets/logos/team-lions.svg', created_at: now, active: true },
-    { id: 'T03', team_name: 'صقور الإيمان', color: '#2DD4BF', logo: 'assets/logos/team-hawks.svg', created_at: now, active: true },
-    { id: 'T04', team_name: 'نجوم الرسالة', color: '#60A5FA', logo: 'assets/logos/team-stars.svg', created_at: now, active: true }
-  ]);
-  clearAndWrite_('Players', [
-    player_('P0101', 'مينا سامي', 'T01', 'قائد', true, false), player_('P0102', 'كيرلس عادل', 'T01', 'وسط', false, true), player_('P0103', 'يوسف وائل', 'T01', 'هجوم', false, false),
-    player_('P0201', 'مارك جورج', 'T02', 'قائد', true, false), player_('P0202', 'أندرو فادي', 'T02', 'وسط', false, true), player_('P0203', 'جون مينا', 'T02', 'هجوم', false, false),
-    player_('P0301', 'دانيال نبيل', 'T03', 'قائد', true, false), player_('P0302', 'شنودة مايكل', 'T03', 'وسط', false, true), player_('P0303', 'رامي أشرف', 'T03', 'هجوم', false, false),
-    player_('P0401', 'بولس أمير', 'T04', 'قائد', true, false), player_('P0402', 'يوحنا سامح', 'T04', 'وسط', false, true), player_('P0403', 'كريم نبيل', 'T04', 'هجوم', false, false)
-  ]);
-  clearAndWrite_('Transactions', [
-    tx_('TX-DEMO-001', 'T01', 'P0101', 8, 2, 16, 'تحدي افتتاحي', 'مسابقة جماعية', 'manual'),
-    tx_('TX-DEMO-002', 'T02', 'P0203', 12, 1, 12, 'إجابة مميزة', 'فقرة كتابية', 'manual'),
-    tx_('TX-DEMO-003', 'T03', 'P0302', 10, 1.5, 15, 'روح فريق', 'لعبة ملعب', 'manual'),
-    tx_('TX-DEMO-004', 'T04', '', 18, 1, 18, 'فوز الفريق', 'دوري سريع', 'team'),
-    tx_('TX-DEMO-005', 'T01', 'P0103', 7, 1, 7, 'هدف ذهبي', 'تحدي مهاري', 'manual'),
-    tx_('TX-DEMO-006', 'T02', 'P0201', 6, 2, 12, 'قائد الفريق', 'أسئلة سرعة', 'manual'),
-    tx_('TX-DEMO-007', 'T03', '', -3, 1, -3, 'مخالفة وقت', 'تنظيم', 'penalty'),
-    tx_('TX-DEMO-008', 'T04', 'P0402', 6, 1.5, 9, 'مساندة قوية', 'نشاط خدمة', 'manual')
-  ]);
-  const powerRows = [];
-  ['T01', 'T02', 'T03', 'T04'].forEach(function (teamId) {
-    POWER_UP_NAMES.forEach(function (name) { powerRows.push({ id: teamId + '-' + slug_(name), team_id: teamId, power_name: name, used: false, used_at: '', used_by: '' }); });
-  });
-  clearAndWrite_('PowerUps', powerRows);
-  clearAndWrite_('Admins', [
-    { id: 'A01', username: 'admin', pin: '2026', display_name: 'مسؤول المؤتمر', active: true },
-    { id: 'A02', username: 'score', pin: '1111', display_name: 'لجنة النقاط', active: true }
-  ]);
-  clearAndWrite_('Settings', defaultSettings_());
-  seedScoringRules();
-  return 'تم تجهيز بيانات تجربة. بيانات الدخول: admin / 2026.';
-}
 
 function seedScoringRules() {
   setupSheets();
@@ -174,7 +131,6 @@ function getTeamDetails_(params) {
     captain: players.filter(function (player) { return isActive_(player.is_captain); })[0] || null,
     vice_captain: players.filter(function (player) { return isActive_(player.is_vice_captain); })[0] || null,
     players: players,
-    power_ups: data.powerUps.filter(function (powerUp) { return powerUp.team_id === teamId; }),
     recent_transactions: enrichTransactions_(transactions, data.teams, data.players, teamId, limit_(params.limit, 12, 50)),
     generated_at: new Date().toISOString()
   };
@@ -186,10 +142,6 @@ function getTransactions_(params) {
   return enrichTransactions_(data.transactions.filter(isActiveTransaction_), data.teams, data.players, teamId, limit_(params.limit, 20, 100));
 }
 
-function getPowerUps_(params) {
-  const teamId = sanitizeText_(params.team_id || '', 30).toUpperCase();
-  return readRows_('PowerUps').filter(function (powerUp) { return !teamId || powerUp.team_id === teamId; });
-}
 
 function getScoringRules_(params) {
   const category = sanitizeText_(params.category || '', 80);
@@ -241,7 +193,6 @@ function addTransaction_(params) {
     const reason = sanitizeText_(params.reason || '', 160);
     const activity = sanitizeText_(params.activity || '', 160);
     const type = sanitizeText_(params.type || (playerId ? 'manual' : 'team'), 60);
-    const powerUp = sanitizeText_(params.power_up || '', 80);
     const scoringRuleId = sanitizeText_(params.scoring_rule_id || '', 30);
     const addedBy = sanitizeText_(params.added_by || admin.display_name || admin.username, 80);
     const captainEligible = boolean_(params.captain_eligible);
@@ -263,17 +214,7 @@ function addTransaction_(params) {
       if (isActive_(player.is_captain)) multiplier = 2;
       else if (isActive_(player.is_vice_captain)) multiplier = 1.5;
     }
-    let finalPoints = basePoints * multiplier;
-    let powerInfo = null;
-    if (powerUp) {
-      if (POWER_UP_NAMES.indexOf(powerUp) === -1) throw new Error('القدرة الخاصة غير صحيحة.');
-      powerInfo = findPowerUpRow_(teamId, powerUp);
-      if (!powerInfo) throw new Error('هذه القدرة الخاصة غير موجودة لهذا الفريق.');
-      if (boolean_(powerInfo.row.used)) throw new Error('تم استخدام هذه القدرة الخاصة من قبل.');
-      const effect = applyPowerUp_(powerUp, basePoints, multiplier, finalPoints, player, captainEligible);
-      multiplier = effect.multiplier;
-      finalPoints = effect.finalPoints;
-    }
+    const finalPoints = basePoints * multiplier;
     const now = new Date().toISOString();
     const transaction = {
       id: transactionId,
@@ -286,14 +227,12 @@ function addTransaction_(params) {
       reason: reason,
       activity: activity,
       type: type,
-      power_up: powerUp,
       added_by: addedBy,
       reversed_transaction_id: '',
       status: 'ACTIVE',
       scoring_rule_id: scoringRuleId
     };
     appendObject_('Transactions', transaction);
-    if (powerInfo) setPowerUpUsage_(powerInfo.sheet, powerInfo.rowNumber, true, now, addedBy);
     return { transaction: transaction };
   } finally {
     if (lock.hasLock()) lock.releaseLock();
@@ -329,7 +268,6 @@ function undoTransaction_(params) {
       reason: 'تراجع عن: ' + sanitizeText_(target.reason || target.id, 120),
       activity: sanitizeText_(target.activity || 'تراجع إداري', 120),
       type: 'undo',
-      power_up: '',
       added_by: addedBy,
       reversed_transaction_id: target.id,
       status: 'ACTIVE',
@@ -342,43 +280,6 @@ function undoTransaction_(params) {
   }
 }
 
-function usePowerUp_(params) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
-  try {
-    const admin = requireAdmin_(params);
-    const teamId = sanitizeText_(params.team_id || '', 30).toUpperCase();
-    const powerName = sanitizeText_(params.power_name || params.power_up || '', 80);
-    validateTeamExists_(teamId);
-    if (POWER_UP_NAMES.indexOf(powerName) === -1) throw new Error('القدرة الخاصة غير صحيحة.');
-    const powerInfo = findPowerUpRow_(teamId, powerName);
-    if (!powerInfo) throw new Error('هذه القدرة الخاصة غير موجودة لهذا الفريق.');
-    if (boolean_(powerInfo.row.used)) throw new Error('تم استخدام هذه القدرة الخاصة من قبل.');
-    const now = new Date().toISOString();
-    setPowerUpUsage_(powerInfo.sheet, powerInfo.rowNumber, true, now, admin.display_name || admin.username);
-    return { team_id: teamId, power_name: powerName, used: true, used_at: now };
-  } finally {
-    if (lock.hasLock()) lock.releaseLock();
-  }
-}
-
-function resetPowerUp_(params) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
-  try {
-    requireAdmin_(params);
-    const teamId = sanitizeText_(params.team_id || '', 30).toUpperCase();
-    const powerName = sanitizeText_(params.power_name || params.power_up || '', 80);
-    validateTeamExists_(teamId);
-    if (POWER_UP_NAMES.indexOf(powerName) === -1) throw new Error('القدرة الخاصة غير صحيحة.');
-    const powerInfo = findPowerUpRow_(teamId, powerName);
-    if (!powerInfo) throw new Error('هذه القدرة الخاصة غير موجودة لهذا الفريق.');
-    setPowerUpUsage_(powerInfo.sheet, powerInfo.rowNumber, false, '', '');
-    return { team_id: teamId, power_name: powerName, used: false };
-  } finally {
-    if (lock.hasLock()) lock.releaseLock();
-  }
-}
 
 function createTeam_(params) {
   const lock = LockService.getScriptLock();
@@ -393,7 +294,6 @@ function createTeam_(params) {
     if (readRows_('Teams').some(function (item) { return item.id === id; })) throw new Error('رقم الفريق موجود من قبل.');
     const team = { id: id, team_name: teamName, color: color, logo: logo, created_at: new Date().toISOString(), active: true };
     appendObject_('Teams', team);
-    POWER_UP_NAMES.forEach(function (name) { appendObject_('PowerUps', { id: id + '-' + slug_(name), team_id: id, power_name: name, used: false, used_at: '', used_by: '' }); });
     return { team: team };
   } finally {
     if (lock.hasLock()) lock.releaseLock();
@@ -450,30 +350,6 @@ function updateCaptain_(params) {
     if (lock.hasLock()) lock.releaseLock();
   }
 }
-function applyPowerUp_(powerUp, basePoints, multiplier, currentFinalPoints, player, captainEligible) {
-  let nextMultiplier = multiplier;
-  let finalPoints = currentFinalPoints;
-  if (powerUp === 'Triple Captain') {
-    if (!player || !captainEligible || !isActive_(player.is_captain)) throw new Error('القائد الثلاثي يحتاج حركة مؤهلة لقائد الفريق.');
-    nextMultiplier = 3;
-    finalPoints = basePoints * nextMultiplier;
-  }
-  if (powerUp === 'Double Points') {
-    nextMultiplier = nextMultiplier * 2;
-    finalPoints = basePoints * nextMultiplier;
-  }
-  if (powerUp === 'Shield') finalPoints = Math.max(0, currentFinalPoints);
-  if (powerUp === 'Comeback Boost') {
-    if (basePoints <= 0) throw new Error('دفعة العودة تستخدم مع نقاط موجبة فقط.');
-    nextMultiplier = nextMultiplier * 1.5;
-    finalPoints = basePoints * nextMultiplier;
-  }
-  if (powerUp === 'Golden Goal') {
-    if (basePoints <= 0) throw new Error('الهدف الذهبي يستخدم مع نقاط موجبة فقط.');
-    finalPoints = currentFinalPoints + 10;
-  }
-  return { multiplier: round_(nextMultiplier), finalPoints: round_(finalPoints) };
-}
 
 function requireAdmin_(params) {
   const token = sanitizeText_(params.session_token || params.token || '', 160);
@@ -497,7 +373,6 @@ function readDatabase_() {
     teams: readRows_('Teams'),
     players: readRows_('Players'),
     transactions: readRows_('Transactions'),
-    powerUps: readRows_('PowerUps'),
     admins: readRows_('Admins'),
     settings: readRows_('Settings')
   };
@@ -581,11 +456,9 @@ function readRowsWithMeta_(sheetName) {
 
 function appendObject_(sheetName, value) {
   const sheet = getSheet_(sheetName);
-  const headers = SHEET_HEADERS[sheetName];
-  ensureHeaders_(sheet, headers);
-  const currentHeaders = sheet.getRange(1, 1, 1, headers.length).getValues()[0].map(function (header) { return String(header).trim(); });
-  assertHeadersMatch_(sheetName, currentHeaders, headers);
-  sheet.appendRow(headers.map(function (header) { return Object.prototype.hasOwnProperty.call(value, header) ? value[header] : ''; }));
+  ensureSheetHeaders_(sheetName, sheet, SHEET_HEADERS[sheetName]);
+  const currentHeaders = getHeaderRow_(sheet);
+  sheet.appendRow(currentHeaders.map(function (header) { return Object.prototype.hasOwnProperty.call(value, header) ? value[header] : ''; }));
 }
 
 function clearAndWrite_(sheetName, objects) {
@@ -621,6 +494,28 @@ function ensureHeaders_(sheet, headers) {
   sheet.setFrozenRows(1);
 }
 
+function ensureSheetHeaders_(sheetName, sheet, requiredHeaders) {
+  const currentHeaders = getHeaderRow_(sheet);
+  if (!currentHeaders.length || currentHeaders.every(function (header) { return !header; })) {
+    ensureHeaders_(sheet, requiredHeaders);
+    return;
+  }
+  assertHeadersMatch_(sheetName, currentHeaders, requiredHeaders);
+  const missing = requiredHeaders.filter(function (header) { return currentHeaders.indexOf(header) === -1; });
+  if (missing.length) {
+    const startColumn = sheet.getLastColumn() + 1;
+    if (sheet.getMaxColumns() < startColumn + missing.length - 1) sheet.insertColumnsAfter(sheet.getMaxColumns(), startColumn + missing.length - 1 - sheet.getMaxColumns());
+    sheet.getRange(1, startColumn, 1, missing.length).setValues([missing]);
+  }
+  sheet.setFrozenRows(1);
+}
+
+function getHeaderRow_(sheet) {
+  const lastColumn = sheet.getLastColumn();
+  if (!lastColumn) return [];
+  return sheet.getRange(1, 1, 1, lastColumn).getValues()[0].map(function (header) { return String(header).trim(); });
+}
+
 function headerMap_(sheet) {
   const values = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
   const map = {};
@@ -631,29 +526,18 @@ function headerMap_(sheet) {
 function assertHeadersMatch_(sheetName, currentHeaders, requiredHeaders) {
   if (!requiredHeaders) throw new Error('شكل جدول غير معروف في قاعدة البيانات.');
   const optionalTrailing = OPTIONAL_TRAILING_HEADERS[sheetName] || [];
-  const optionalStart = requiredHeaders.length - optionalTrailing.length;
+  let cursor = 0;
   for (let index = 0; index < requiredHeaders.length; index++) {
-    const isOptionalTrailing = index >= optionalStart && optionalTrailing.indexOf(requiredHeaders[index]) !== -1;
-    if (isOptionalTrailing && !currentHeaders[index]) continue;
-    if (currentHeaders[index] !== requiredHeaders[index]) {
+    const header = requiredHeaders[index];
+    const foundAt = currentHeaders.indexOf(header, cursor);
+    if (foundAt === -1 && optionalTrailing.indexOf(header) !== -1) continue;
+    if (foundAt === -1) {
       throw new Error('أعمدة قاعدة البيانات غير مطابقة للشكل المطلوب.');
     }
+    cursor = foundAt + 1;
   }
 }
 
-function findPowerUpRow_(teamId, powerName) {
-  const sheet = getSheet_('PowerUps');
-  const rows = readRowsWithMeta_('PowerUps');
-  return rows.filter(function (item) { return item.row.team_id === teamId && item.row.power_name === powerName; })
-    .map(function (item) { return { sheet: sheet, row: item.row, rowNumber: item.rowNumber }; })[0] || null;
-}
-
-function setPowerUpUsage_(sheet, rowNumber, used, usedAt, usedBy) {
-  const headers = headerMap_(sheet);
-  sheet.getRange(rowNumber, headers.used + 1).setValue(used);
-  sheet.getRange(rowNumber, headers.used_at + 1).setValue(usedAt || '');
-  sheet.getRange(rowNumber, headers.used_by + 1).setValue(usedBy || '');
-}
 
 function ensureDefaultSettings_() {
   const existing = settingsMap_(readRows_('Settings'));
@@ -763,13 +647,6 @@ function validateScoringRule_(scoringRuleId, reason) {
   return normalizeScoringRule_(rule);
 }
 
-function player_(id, name, teamId, position, captain, vice) {
-  return { id: id, player_name: name, team_id: teamId, image: '', position: position, is_captain: captain, is_vice_captain: vice, active: true };
-}
-
-function tx_(id, teamId, playerId, base, multiplier, finalPoints, reason, activity, type) {
-  return { id: id, created_at: new Date(Date.now() - Math.floor(Math.random() * 3600000)).toISOString(), team_id: teamId, player_id: playerId, base_points: base, multiplier: multiplier, final_points: finalPoints, reason: reason, activity: activity, type: type, power_up: '', added_by: 'النظام', reversed_transaction_id: '', status: 'ACTIVE', scoring_rule_id: '' };
-}
 
 function parseRequest_(e) {
   const params = Object.assign({}, (e && e.parameter) || {});
@@ -862,8 +739,4 @@ function generateId_(prefix) {
 
 function generateShortId_(prefix) {
   return prefix + Utilities.getUuid().replace(/-/g, '').slice(0, 6).toUpperCase();
-}
-
-function slug_(value) {
-  return String(value).toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '');
 }

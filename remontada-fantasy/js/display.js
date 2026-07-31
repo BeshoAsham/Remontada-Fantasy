@@ -22,7 +22,6 @@
 
   const soundHooks = {
     goal: function () {},
-    powerUp: function () {},
     remontada: function () {},
     rankingChange: function () {}
   };
@@ -287,10 +286,9 @@
     }
     feed.innerHTML = transactions.slice(0, 6).map(function (transaction, index) {
       const points = Number(transaction.final_points || 0);
-      const power = transaction.power_up ? window.Remontada.getPowerLabel(transaction.power_up) : '';
       const isNew = index === 0 && transaction.id !== state.lastEventId && !state.firstLoad;
-      const pointClass = power ? 'power' : (points < 0 ? 'negative' : 'positive');
-      const label = power || ((points > 0 ? '+' : '') + window.Remontada.formatPoints(points));
+      const pointClass = points < 0 ? 'negative' : 'positive';
+      const label = (points > 0 ? '+' : '') + window.Remontada.formatPoints(points);
       return '<article class="feed-item ' + (isNew ? 'is-new' : '') + '">' +
         '<div class="feed-points ' + pointClass + '">' + window.Remontada.escapeHtml(label) + '</div>' +
         '<div class="feed-copy"><strong>' + window.Remontada.escapeHtml(transaction.team_name || transaction.team_id) + '</strong><span>' + window.Remontada.escapeHtml(transaction.reason || transaction.activity || 'حركة نقاط') + '</span></div>' +
@@ -346,7 +344,6 @@
     const leader = teams[0];
     const teamOfDay = teams.slice().sort(function (a, b) { return Number(b.movement || 0) - Number(a.movement || 0); })[0] || leader;
     const topPlayer = topPlayers[0];
-    const powerCount = recent.filter(function (transaction) { return transaction.power_up; }).length;
     const quotes = getDisplayQuotes();
     const scoringScene = getScoringRuleScene();
     const scenes = [
@@ -355,7 +352,6 @@
       { label: 'Team Of The Day', text: teamOfDay ? 'فريق اليوم: ' + teamOfDay.team_name + ' بحركة ' + describeMovement(teamOfDay.movement) : 'فريق اليوم لم يتحدد بعد' },
       { label: 'Conference Quote', text: quotes[state.insightIndex % quotes.length] },
       { label: 'Current Challenge', text: state.displayMeta.current_challenge || 'التحدي الحالي قيد التحديث' },
-      { label: 'Power-Up Status', text: powerCount ? 'تم تفعيل ' + powerCount + ' Power-up في آخر الأحداث' : 'كل Power-up ممكن يغير مسار السباق' },
       { label: 'Countdown', text: document.querySelector('[data-countdown]') ? 'متبقي للنشاط التالي: ' + document.querySelector('[data-countdown]').textContent.replace('Starts in ', '') : 'استعد للنشاط التالي' }
     ];
     if (scoringScene) scenes.splice(3, 0, scoringScene);
@@ -394,8 +390,7 @@
     if (topPlayer) messages.push('أفضل لاعب الآن ' + topPlayer.player_name);
     if (leader) messages.push('صدارة السباق مع ' + leader.team_name);
     recent.slice(0, 4).forEach(function (transaction) {
-      if (transaction.power_up) messages.push(window.Remontada.getPowerLabel(transaction.power_up) + ' تم تفعيلها لفريق ' + transaction.team_name);
-      else messages.push(transaction.team_name + ' ' + (Number(transaction.final_points || 0) > 0 ? '+' : '') + window.Remontada.formatPoints(transaction.final_points) + ' في ' + transaction.activity);
+      messages.push(transaction.team_name + ' ' + (Number(transaction.final_points || 0) > 0 ? '+' : '') + window.Remontada.formatPoints(transaction.final_points) + ' في ' + transaction.activity);
     });
     if (!messages.length) messages.push('REMONTADA 2026');
     const content = messages.map(function (message) { return '<span class="ticker-item"><span>Live</span> ' + window.Remontada.escapeHtml(message) + '</span>'; }).join('');
@@ -405,7 +400,6 @@
   function evaluateSpecialMoments(data) {
     if (state.firstLoad) return;
     const teams = data.teams || [];
-    const latest = (data.recent_transactions || [])[0];
     teams.forEach(function (team) {
       const previousRank = Number(state.previousRanks[team.id]);
       if (previousRank && previousRank !== 1 && Number(team.rank) === 1) {
@@ -416,10 +410,6 @@
         soundHooks.rankingChange();
       }
     });
-    if (latest && latest.id !== state.lastEventId && latest.power_up) {
-      queueOverlay('POWER-UP', window.Remontada.getPowerLabel(latest.power_up), 'تم تفعيلها لفريق ' + (latest.team_name || latest.team_id));
-      soundHooks.powerUp();
-    }
   }
 
   function queueOverlay(kicker, title, body) {

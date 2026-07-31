@@ -7,8 +7,6 @@
   });
 
   function initLeaderboard() {
-    const demoBadge = document.querySelector('[data-demo-badge]');
-    if (demoBadge) demoBadge.hidden = !window.Remontada.isDemoActive();
     loadLeaderboard();
     window.setInterval(loadLeaderboard, window.Remontada.config.LEADERBOARD_REFRESH_MS || 10000);
   }

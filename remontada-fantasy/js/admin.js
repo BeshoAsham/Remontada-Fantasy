@@ -5,7 +5,6 @@
     session: null,
     teams: [],
     players: [],
-    powerUps: [],
     scoringRules: [],
     recent: [],
     submitting: false,
@@ -24,8 +23,6 @@
     if (!state.session) return;
     const adminName = document.querySelector('[name="added_by"]');
     if (adminName && !adminName.value) adminName.value = state.session.display_name || '';
-    const demoBadge = document.querySelector('[data-demo-badge]');
-    if (demoBadge) demoBadge.hidden = !window.Remontada.isDemoActive();
     bindScoringForm();
     bindManagementForms();
     loadAdminData();
@@ -38,15 +35,13 @@
       const responses = await Promise.all([
         window.Remontada.apiRequest('getTeams', { method: 'GET' }),
         window.Remontada.apiRequest('getPlayers', { method: 'GET' }),
-        window.Remontada.apiRequest('getPowerUps', { method: 'GET' }),
         window.Remontada.apiRequest('getTransactions', { method: 'GET', data: { limit: 12 } }),
         window.Remontada.apiRequest('getScoringRules', { method: 'GET' })
       ]);
       state.teams = responses[0].data || [];
       state.players = responses[1].data || [];
-      state.powerUps = responses[2].data || [];
-      state.recent = responses[3].data || [];
-      state.scoringRules = responses[4].data || [];
+      state.recent = responses[2].data || [];
+      state.scoringRules = responses[3].data || [];
       populateCategorySelect();
       populateTeamSelects();
       updateDependentSelects();
@@ -71,7 +66,7 @@
       applySelectedRule();
       updatePreview();
     });
-    ['team_id', 'player_id', 'base_points', 'activity', 'power_up', 'target_type'].forEach(function (name) {
+    ['team_id', 'player_id', 'base_points', 'activity', 'target_type'].forEach(function (name) {
       const field = fields[name];
       if (!field) return;
       field.addEventListener('input', updatePreview);
@@ -98,14 +93,8 @@
       const fields = form.elements;
       return { team_id: fields.team_id.value, captain_id: fields.captain_id.value, vice_captain_id: fields.vice_captain_id.value, session_token: state.session.token };
     });
-    bindPostForm('[data-reset-power-form]', 'resetPowerUp', function (form) {
-      const fields = form.elements;
-      return { team_id: fields.team_id.value, power_name: fields.power_up.value, session_token: state.session.token };
-    });
     const captainTeam = document.querySelector('[data-captain-form] [name="team_id"]');
     if (captainTeam) captainTeam.addEventListener('change', updateDependentSelects);
-    const resetTeam = document.querySelector('[data-reset-power-form] [name="team_id"]');
-    if (resetTeam) resetTeam.addEventListener('change', updateDependentSelects);
   }
 
   function bindPostForm(selector, action, buildPayload) {
@@ -198,7 +187,6 @@
         playerSelect.disabled = targetType === 'team';
         if (targetType === 'team') playerSelect.value = 'TEAM';
       }
-      populatePowerSelect(fields.power_up, selectedTeamId, true);
     }
 
     const captainTeam = document.querySelector('[data-captain-form] [name="team_id"]');
@@ -206,8 +194,6 @@
       populatePlayerSelect(document.querySelector('[data-captain-form] [name="captain_id"]'), captainTeam.value, false);
       populatePlayerSelect(document.querySelector('[data-captain-form] [name="vice_captain_id"]'), captainTeam.value, false, 'بدون نائب');
     }
-    const resetTeam = document.querySelector('[data-reset-power-form] [name="team_id"]');
-    if (resetTeam) populatePowerSelect(document.querySelector('[data-reset-power-form] [name="power_up"]'), resetTeam.value, false);
   }
 
   function populatePlayerSelect(select, teamId, includeTeamOption, emptyLabel) {
@@ -219,19 +205,6 @@
       const role = truthy(player.is_captain) ? ' - قائد' : (truthy(player.is_vice_captain) ? ' - نائب' : '');
       return '<option value="' + window.Remontada.escapeAttribute(player.id) + '">' + window.Remontada.escapeHtml(player.player_name + role) + '</option>';
     }).join('');
-    select.innerHTML = html;
-    if (current && Array.from(select.options).some(function (option) { return option.value === current; })) select.value = current;
-  }
-
-  function populatePowerSelect(select, teamId, hideUsed) {
-    if (!select) return;
-    const current = select.value;
-    let html = '<option value="">بدون قدرة خاصة</option>';
-    state.powerUps.filter(function (power) { return !teamId || power.team_id === teamId; }).forEach(function (power) {
-      const used = truthy(power.used);
-      if (hideUsed && used) return;
-      html += '<option value="' + window.Remontada.escapeAttribute(power.power_name) + '">' + window.Remontada.escapeHtml(window.Remontada.getPowerLabel(power.power_name)) + (used ? ' - مستخدمة' : '') + '</option>';
-    });
     select.innerHTML = html;
     if (current && Array.from(select.options).some(function (option) { return option.value === current; })) select.value = current;
   }
@@ -281,8 +254,7 @@
     const player = state.players.filter(function (item) { return item.id === playerId; })[0];
     const base = Number(fields.base_points.value || 0);
     const captainEligible = fields.captain_eligible ? fields.captain_eligible.checked : false;
-    const power = fields.power_up ? fields.power_up.value : '';
-    const calc = calculatePreview(base, player, captainEligible, power);
+    const calc = calculatePreview(base, player, captainEligible);
     updatePointsWarning();
     preview.innerHTML = '<strong>معاينة قبل الحفظ</strong>' +
       previewLine('التصنيف', rule ? rule.category : 'لم يتم الاختيار') +
@@ -293,31 +265,16 @@
       previewLine('النقاط المدخلة', Number.isFinite(base) ? signedPoints(base) : 'غير صالحة') +
       previewLine('مضاعف القائد', captainEligible ? 'مؤهل' : 'غير مؤهل') +
       previewLine('المضاعف النهائي', calc.multiplier + 'x') +
-      previewLine('القدرة الخاصة', power ? window.Remontada.getPowerLabel(power) : 'بدون') +
       previewLine('النقاط النهائية', signedPoints(calc.finalPoints));
   }
 
-  function calculatePreview(base, player, captainEligible, power) {
+  function calculatePreview(base, player, captainEligible) {
     let multiplier = 1;
     if (player && captainEligible) {
       if (truthy(player.is_captain)) multiplier = 2;
       else if (truthy(player.is_vice_captain)) multiplier = 1.5;
     }
-    let finalPoints = Number.isFinite(base) ? base * multiplier : 0;
-    if (power === 'Triple Captain' && player && captainEligible && truthy(player.is_captain)) {
-      multiplier = 3;
-      finalPoints = base * multiplier;
-    } else if (power === 'Double Points') {
-      multiplier *= 2;
-      finalPoints = base * multiplier;
-    } else if (power === 'Shield') {
-      finalPoints = Math.max(0, finalPoints);
-    } else if (power === 'Comeback Boost' && base > 0) {
-      multiplier *= 1.5;
-      finalPoints = base * multiplier;
-    } else if (power === 'Golden Goal' && base > 0) {
-      finalPoints += 10;
-    }
+    const finalPoints = Number.isFinite(base) ? base * multiplier : 0;
     return { multiplier: Math.round(multiplier * 100) / 100, finalPoints: Math.round(finalPoints * 100) / 100 };
   }
 
@@ -340,7 +297,6 @@
       reason: fields.reason.value,
       activity: fields.activity.value,
       type: targetType === 'team' ? 'team' : 'manual',
-      power_up: fields.power_up.value,
       added_by: fields.added_by.value || state.session.display_name,
       captain_eligible: fields.captain_eligible && fields.captain_eligible.checked ? 'true' : 'false'
     };
@@ -362,7 +318,6 @@
     try {
       await window.Remontada.apiRequest('addTransaction', { method: 'POST', data: payload });
       fields.activity.value = '';
-      fields.power_up.value = '';
       if (targetType !== 'team') fields.player_id.value = '';
       if (rule) fields.base_points.value = Number(rule.default_points || 0);
       await loadAdminData({ quiet: true });

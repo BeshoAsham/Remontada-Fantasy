@@ -7,8 +7,6 @@
   });
 
   function initTeamPage() {
-    const demoBadge = document.querySelector('[data-demo-badge]');
-    if (demoBadge) demoBadge.hidden = !window.Remontada.isDemoActive();
     const teamId = String(new URLSearchParams(window.location.search).get('id') || '').trim().toUpperCase();
     if (!teamId) {
       renderMissingTeam('لم يتم تحديد الفريق. استخدم رابطا مثل team.html?id=T01');
@@ -45,10 +43,7 @@
         summaryCard('نائب القائد', data.vice_captain ? data.vice_captain.player_name : 'غير محدد') +
       '</div>' +
     '</section>' +
-    '<section class="grid-layout">' +
-      '<div class="panel"><div class="panel-header"><div><h2 class="panel-title">لاعبو الفريق</h2><p class="panel-subtitle">النقاط محسوبة من المعاملات النشطة فقط.</p></div></div><div class="player-table">' + renderPlayers(data.players || []) + '</div></div>' +
-      '<aside class="panel"><div class="panel-header"><div><h2 class="panel-title">Power-ups</h2><p class="panel-subtitle">كل قوة تستخدم مرة واحدة.</p></div></div><div class="power-grid">' + renderPowerUps(data.power_ups || []) + '</div></aside>' +
-    '</section>' +
+    '<section class="panel"><div class="panel-header"><div><h2 class="panel-title">لاعبو الفريق</h2><p class="panel-subtitle">النقاط محسوبة من المعاملات النشطة فقط.</p></div></div><div class="player-table">' + renderPlayers(data.players || []) + '</div></section>' +
     '<section class="panel"><div class="panel-header"><div><h2 class="panel-title">آخر حركات الفريق</h2><p class="panel-subtitle">سجل كامل بدون حذف؛ التراجع يتم بحركة عكسية.</p></div><span class="refresh-pill">آخر تحديث ' + window.Remontada.formatDateTime(data.generated_at) + '</span></div><div class="list-stack">' + renderTransactions(data.recent_transactions || []) + '</div></section>';
     applyTeamColors(main);
   }
@@ -63,14 +58,6 @@
         '<div class="player-info"><span class="player-avatar">' + window.Remontada.escapeHtml(initials(player.player_name)) + '</span><div><strong>' + window.Remontada.escapeHtml(player.player_name) + '</strong><small>' + window.Remontada.escapeHtml(player.position || 'لاعب') + '</small><div class="badges">' + badges.map(function (badge) { return '<span class="badge">' + badge + '</span>'; }).join('') + '</div></div></div>' +
         '<span class="value-chip">' + window.Remontada.formatPoints(player.total_points) + '</span>' +
       '</div>';
-    }).join('');
-  }
-
-  function renderPowerUps(powerUps) {
-    if (!powerUps.length) return '<div class="empty-state">لا توجد Power-ups مسجلة.</div>';
-    return powerUps.map(function (power) {
-      const used = power.used === true || String(power.used).toLowerCase() === 'true';
-      return '<div class="power-card ' + (used ? 'used' : '') + '"><strong>' + window.Remontada.escapeHtml(window.Remontada.getPowerLabel(power.power_name)) + '</strong><span>' + (used ? 'مستخدمة بواسطة ' + window.Remontada.escapeHtml(power.used_by || 'مسؤول') : 'متاحة للاستخدام') + '</span></div>';
     }).join('');
   }
 

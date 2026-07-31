@@ -1,6 +1,6 @@
 ﻿# Remontada Fantasy 2026
 
-تطبيق ويب عربي RTL لإدارة نقاط مؤتمر ثانوي بطابع football fantasy: فرق، لاعبين، كابتن، نائب كابتن، Power-ups، معاملات نقاط، ترتيب مباشر، وشاشة عرض للبروجكتور.
+تطبيق ويب عربي RTL لإدارة نقاط مؤتمر ثانوي بطابع football fantasy: فرق، لاعبين، كابتن، نائب كابتن، معاملات نقاط، قواعد نقاط، ترتيب مباشر، وشاشة عرض للبروجكتور.
 
 ## التقنيات
 
@@ -51,8 +51,7 @@ remontada-fantasy/
 ```text
 Teams: id, team_name, color, logo, created_at, active
 Players: id, player_name, team_id, image, position, is_captain, is_vice_captain, active
-Transactions: id, created_at, team_id, player_id, base_points, multiplier, final_points, reason, activity, type, power_up, added_by, reversed_transaction_id, status, scoring_rule_id
-PowerUps: id, team_id, power_name, used, used_at, used_by
+Transactions: id, created_at, team_id, player_id, base_points, multiplier, final_points, reason, activity, type, added_by, reversed_transaction_id, status, scoring_rule_id
 Admins: id, username, pin, display_name, active
 ScoringRules: id, category, reason, default_points, applies_to, captain_eligible, active, description, display_order
 Settings: key, value
@@ -78,15 +77,18 @@ https://docs.google.com/spreadsheets/d/THIS_IS_THE_SPREADSHEET_ID/edit
 
 8. شغل الدالة `setupSheets()` من محرر Apps Script.
 9. وافق على الصلاحيات المطلوبة.
-10. شغل الدالة `seedDemoData()` لإضافة 4 فرق ولاعبين وبيانات تجريبية.
-11. شغل الدالة `seedScoringRules()` لإضافة قواعد النقاط الرسمية إذا لم تكن موجودة.
-
-بيانات تسجيل الدخول التجريبية بعد `seedDemoData()`:
+10. شغل الدالة `seedScoringRules()` لإضافة قواعد النقاط الرسمية إذا لم تكن موجودة.
+11. افتح شيت `Admins` وأضف أول مسؤول:
 
 ```text
+id: A01
 username: admin
-PIN: 2026
+pin: 2026
+display_name: مسؤول المؤتمر
+active: TRUE
 ```
+
+غيّر `username` و`pin` قبل الاستخدام الفعلي إذا احتجت.
 
 ## نشر Apps Script كـ Web App
 
@@ -112,23 +114,15 @@ https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec?action=getScoringRule
 ```javascript
 window.REMONTADA_CONFIG = {
   API_URL: 'https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec',
-  DEMO_MODE: false,
   REQUEST_TIMEOUT_MS: 12000,
   RETRY_COUNT: 1,
   LEADERBOARD_REFRESH_MS: 10000,
   DISPLAY_REFRESH_MS: 5000,
-  ADMIN_SESSION_KEY: 'remontada_admin_session',
-  POWER_UPS: [
-    { value: 'Triple Captain', label: 'القائد الثلاثي' },
-    { value: 'Double Points', label: 'نقاط مضاعفة' },
-    { value: 'Shield', label: 'الدرع' },
-    { value: 'Comeback Boost', label: 'دفعة العودة' },
-    { value: 'Golden Goal', label: 'الهدف الذهبي' }
-  ]
+  ADMIN_SESSION_KEY: 'remontada_admin_session'
 };
 ```
 
-ملاحظة: إذا كان `API_URL` فارغا و`DEMO_MODE` يساوي `true` سيعمل الموقع ببيانات demo داخل المتصفح. بمجرد وضع `API_URL` لن يستخدم الموقع بيانات demo. للعودة إلى demo mode مؤقتا اجعل `API_URL` فارغا واضبط `DEMO_MODE: true`.
+ملاحظة: يجب ضبط `API_URL`. إذا كان الرابط فارغا سيظهر خطأ اتصال واضح.
 
 بيانات شاشة العرض مثل اليوم الحالي والنشاط الحالي والنشاط القادم والاقتباسات تأتي من شيت `Settings` في Google Sheets، وليس من `config.js`. شريحة "فرصة نقاط" في شاشة العرض تأتي من شيت `ScoringRules`.
 
@@ -170,7 +164,7 @@ http://localhost:8080
 ## صفحات التطبيق
 
 - `index.html`: ترتيب الفرق العام، أفضل 5 لاعبين، وآخر الأحداث. تحديث تلقائي كل 10 ثواني.
-- `team.html?id=T01`: تفاصيل فريق محدد، القائد، نائب القائد، اللاعبين، Power-ups، وآخر معاملات الفريق.
+- `team.html?id=T01`: تفاصيل فريق محدد، القائد، نائب القائد، اللاعبين، وآخر معاملات الفريق.
 - `login.html`: تسجيل دخول الإدارة باسم مستخدم وPIN.
 - `admin.html`: إضافة أو خصم نقاط، معاينة قبل الحفظ، منع إرسال مكرر، تراجع عن آخر حركة، وإدارة سريعة.
 - `display.html`: شاشة كبيرة للبروجكتور بتحديث كل 5 ثواني وticker للأحداث.
@@ -185,16 +179,6 @@ http://localhost:8080
 - يمكن إضافة نقاط موجبة أو خصم نقاط سالبة.
 - يمكن تسجيل حركة على لاعب أو على الفريق بالكامل.
 - التراجع لا يحذف الحركة الأصلية، بل ينشئ حركة عكسية بنفس قيمة `final_points` بإشارة معكوسة.
-
-## Power-ups
-
-- `Triple Captain`: يجعل حركة القائد المؤهلة `3x` بدلا من `2x`.
-- `Double Points`: يضاعف المضاعف النهائي للحركة.
-- `Shield`: يمنع الخصم في الحركة السالبة ويجعل الناتج لا يقل عن صفر.
-- `Comeback Boost`: يضيف مضاعف `1.5x` للحركات الموجبة.
-- `Golden Goal`: يضيف `+10` بعد حساب المضاعف للحركات الموجبة.
-
-كل Power-up يستخدم مرة واحدة لكل فريق إلا إذا أعاده مسؤول من لوحة الإدارة.
 
 ## نشر GitHub Pages
 
@@ -215,8 +199,8 @@ http://localhost:8080
 ## اختبار تسجيل الإدارة
 
 1. افتح `login.html`.
-2. إذا كنت في demo mode بدون API URL، اكتب أي اسم مستخدم وأي PIN غير فارغ.
-3. إذا كنت متصلا بـ Apps Script بعد `seedDemoData()` استخدم:
+2. استخدم بيانات المسؤول الموجودة في شيت `Admins`.
+3. إذا أضفت صف البداية المقترح استخدم:
 
 ```text
 username: admin
@@ -249,19 +233,19 @@ PIN: 2026
 `Missing sheet: Teams. Run setupSheets() first.`
 
 - شغل `setupSheets()` من Apps Script.
-- بعدها شغل `seedDemoData()` إذا أردت بيانات بداية.
+- بعدها أضف الفرق واللاعبين والمسؤولين في Google Sheets أو من لوحة الإدارة بعد تسجيل الدخول.
 
 `Invalid headers in sheet ...`
 
 - اسم عمود أو ترتيب الأعمدة تغير عن العقد المطلوب.
 - شغل `setupSheets()` لإعادة كتابة رؤوس الأعمدة المطلوبة.
-- راجع أن أسماء الشيتات هي: `Teams`, `Players`, `Transactions`, `PowerUps`, `Admins`, `ScoringRules`, `Settings`.
+- راجع أن أسماء الشيتات هي: `Teams`, `Players`, `Transactions`, `Admins`, `ScoringRules`, `Settings`.
 
 `Invalid username, PIN, or inactive admin`
 
 - تأكد من وجود صف في `Admins`.
 - تأكد أن `active` يساوي `TRUE`.
-- بعد seed استخدم `admin / 2026`.
+- تأكد أن `username` و`pin` مطابقان للقيم الموجودة في الشيت.
 
 `Admin session expired`
 
@@ -277,11 +261,6 @@ PIN: 2026
 `Duplicate transaction ID rejected`
 
 - الواجهة تنشئ ID فريدا لكل حفظ. إذا ظهر الخطأ غالبا تم إرسال نفس الطلب مرتين أو أعدت استخدام ID من طلب سابق.
-
-`This power-up has already been used`
-
-- كل Power-up يستخدم مرة واحدة لكل فريق.
-- استخدم نموذج `إعادة Power-up` في `admin.html` إذا أردت السماح باستخدامه مرة أخرى.
 
 `Invalid player ID for the selected team`
 

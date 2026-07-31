@@ -280,7 +280,7 @@ img { max-width: 100%; display: block; }
 }
 .panel-title { margin: 0; font-family: var(--font-heading); font-size: clamp(1.35rem, 4vw, 2rem); }
 .panel-subtitle { margin: 4px 0 0; color: var(--muted); font-size: 0.92rem; }
-.refresh-pill, .demo-pill {
+.refresh-pill {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -292,8 +292,6 @@ img { max-width: 100%; display: block; }
   font-size: 0.82rem;
   white-space: nowrap;
 }
-.demo-pill { color: var(--orange); border-color: rgba(249,115,22,0.34); background: rgba(249,115,22,0.1); }
-
 .leaderboard-list { display: grid; gap: 12px; }
 .leaderboard-row {
   position: relative;
@@ -415,12 +413,6 @@ img { max-width: 100%; display: block; }
 .summary-card { padding: 16px; border-radius: 18px; background: rgba(255,255,255,0.06); border: 1px solid var(--line); }
 .summary-card span { display: block; color: var(--muted); font-size: 0.82rem; }
 .summary-card strong { display: block; margin-top: 6px; font-size: 1.5rem; font-family: var(--font-heading); color: var(--gold); }
-.power-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-.power-card { padding: 13px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255,255,255,0.05); }
-.power-card.used { opacity: 0.55; }
-.power-card strong { display: block; }
-.power-card span { color: var(--muted); font-size: 0.8rem; }
-
 .player-table { display: grid; gap: 10px; }
 .player-row {
   display: grid;
@@ -764,7 +756,7 @@ img { max-width: 100%; display: block; }
   .site-header { border-radius: 22px; align-items: flex-start; }
   .brand-mark { width: 40px; height: 40px; }
   .brand-title span { display: none; }
-  .team-summary, .power-grid, .hero-stats { grid-template-columns: 1fr; }
+  .team-summary, .hero-stats { grid-template-columns: 1fr; }
   .mobile-nav { grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 6px; }
   .mobile-nav a { font-size: 0.78rem; padding: 8px 4px; }
 }
