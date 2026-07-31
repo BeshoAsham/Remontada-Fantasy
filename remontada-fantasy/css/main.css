@@ -462,6 +462,12 @@ img { max-width: 100%; display: block; }
 .auth-card { width: min(480px, 100%); padding: clamp(24px, 6vw, 38px); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--card-strong); box-shadow: var(--shadow); }
 .auth-card h1 { margin: 10px 0 8px; font-family: var(--font-heading); font-size: clamp(2rem, 8vw, 3.6rem); line-height: 0.95; }
 .auth-card p { margin: 0 0 20px; color: var(--muted); line-height: 1.8; }
+.rules-login-link {
+  display: inline-flex;
+  margin-top: 16px;
+  color: var(--gold);
+  font-weight: 900;
+}
 .form-stack { display: grid; gap: 14px; }
 .field { display: grid; gap: 7px; }
 .field label { color: var(--white); font-weight: 800; }
@@ -779,4 +785,80 @@ img { max-width: 100%; display: block; }
 }
 
 .section-spacer { margin-top: 22px; }
+
+.points-guide {
+  margin: 0 0 18px;
+}
+
+.compact-button {
+  min-height: 42px;
+  padding-inline: 16px;
+  white-space: nowrap;
+}
+
+.category-guide-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.category-guide-card {
+  position: relative;
+  display: grid;
+  gap: 5px;
+  min-height: 106px;
+  overflow: hidden;
+  padding: 16px;
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 12% 12%, rgba(253,185,19,0.12), transparent 30%),
+    rgba(255,255,255,0.055);
+  transition: transform 220ms ease, border-color 220ms ease, background 220ms ease;
+}
+
+.category-guide-card::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 4px;
+  background: var(--guide-color, var(--orange));
+}
+
+.category-guide-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(249,115,22,0.38);
+  background:
+    radial-gradient(circle at 12% 12%, rgba(253,185,19,0.18), transparent 34%),
+    rgba(255,255,255,0.075);
+}
+
+.category-guide-card span {
+  color: var(--gold);
+  font-weight: 900;
+}
+
+.category-guide-card strong {
+  color: var(--white);
+  font-size: 0.94rem;
+  line-height: 1.6;
+}
+
+.category-guide-card.spiritual { --guide-color: #FDB913; }
+.category-guide-card.lecture { --guide-color: #F97316; }
+.category-guide-card.participation { --guide-color: #31D0AA; }
+.category-guide-card.activities { --guide-color: #60A5FA; }
+.category-guide-card.commitment { --guide-color: #A3E635; }
+.category-guide-card.spirit { --guide-color: #FCA5A5; }
+
+@media (max-width: 759px) {
+  .points-guide .panel-header {
+    display: grid;
+  }
+
+  .compact-button {
+    width: 100%;
+  }
+}
 

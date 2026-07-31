@@ -160,6 +160,24 @@
   line-height: 1.7;
 }
 
+.checkbox-field.is-eligible {
+  border-color: rgba(253,185,19,0.34);
+  background: rgba(253,185,19,0.09);
+}
+
+.checkbox-field input:disabled {
+  opacity: 1;
+}
+
+.points-warning {
+  color: var(--gold);
+  font-weight: 800;
+}
+
+[data-player-field][hidden] {
+  display: none;
+}
+
 .preview-line {
   min-width: 0;
 }

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="قواعد نقاط ريمونتادا 2026 للمشاركات الفردية والجماعية.">
+  <title>قواعد نقاط ريمونتادا</title>
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/scoring-rules.css">
+  <script src="js/config.js" defer></script>
+  <script src="js/api.js" defer></script>
+  <script src="js/scoring-rules.js" defer></script>
+</head>
+<body data-page="scoring-rules">
+  <div class="app-shell">
+    <header class="site-header">
+      <a class="brand" href="index.html" aria-label="الصفحة الرئيسية">
+        <span class="brand-mark">ر</span>
+        <span class="brand-title"><strong>ريمونتادا 2026</strong><span>قواعد النقاط</span></span>
+      </a>
+      <nav class="nav-links" aria-label="التنقل الرئيسي">
+        <a href="index.html">الترتيب</a>
+      </nav>
+    </header>
+
+    <nav class="mobile-nav" aria-label="تنقل الموبايل">
+      <a href="index.html">الترتيب</a>
+    </nav>
+
+    <main class="rules-page">
+      <section class="rules-hero">
+        <div>
+          <span class="hero-kicker">نظام عادل وواضح</span>
+          <h1>قواعد نقاط ريمونتادا</h1>
+          <p>كل مشاركة ليها تأثير، وكل نقطة بتقرب فريقك من الريمونتادا.</p>
+          <p>النقاط تُحتسب وفقًا للقواعد التالية لضمان منافسة عادلة وواضحة بين جميع الفرق.</p>
+        </div>
+        <div class="rules-scoreboard" aria-hidden="true">
+          <span>+25</span>
+          <strong>فرصة نقاط</strong>
+          <small>كل موقف محسوب</small>
+        </div>
+      </section>
+
+      <section class="rules-tools" aria-label="بحث وتصفية قواعد النقاط">
+        <div class="filter-buttons" data-rule-filters>
+          <button class="active" type="button" data-category="الكل">الكل</button>
+          <button type="button" data-category="الحياة الروحية">الحياة الروحية</button>
+          <button type="button" data-category="المحاضرات">المحاضرات</button>
+          <button type="button" data-category="المشاركة">المشاركة</button>
+          <button type="button" data-category="الأنشطة">الأنشطة</button>
+          <button type="button" data-category="الالتزام">الالتزام</button>
+          <button type="button" data-category="النظام">النظام</button>
+          <button type="button" data-category="الروح">الروح</button>
+        </div>
+
+        <label class="rules-search">
+          <span>ابحث عن سبب النقاط</span>
+          <input type="search" data-rule-search placeholder="مثال: إجابة صحيحة أو حضور القداس">
+        </label>
+      </section>
+
+      <section class="rules-grid" data-rules-grid aria-live="polite">
+        <div class="loading">جاري تحميل قواعد النقاط...</div>
+      </section>
+
+      <div class="rules-retry" data-rules-retry hidden>
+        <button class="ghost-button" type="button">إعادة المحاولة</button>
+      </div>
+
+      <section class="fairness-notice">
+        <h2>تنبيه العدالة</h2>
+        <ul>
+          <li>تُضاف النقاط بواسطة الخدام المسؤولين فقط.</li>
+          <li>يمكن تعديل قيمة بعض البنود حسب حجم النشاط بعد إعلان ذلك مسبقًا.</li>
+          <li>أي عملية إضافة أو خصم يتم تسجيلها في سجل العمليات.</li>
+          <li>قرار لجنة التحكيم نهائي في الحالات غير المذكورة.</li>
+        </ul>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

@@ -6,10 +6,13 @@
     teams: [],
     players: [],
     powerUps: [],
+    scoringRules: [],
     recent: [],
     submitting: false,
     undoing: false
   };
+
+  const categoryOrder = ['الحياة الروحية', 'المحاضرات', 'المشاركة', 'الأنشطة', 'الالتزام', 'النظام', 'الروح'];
 
   document.addEventListener('DOMContentLoaded', function () {
     if (document.body.dataset.page !== 'admin') return;
@@ -36,15 +39,19 @@
         window.Remontada.apiRequest('getTeams', { method: 'GET' }),
         window.Remontada.apiRequest('getPlayers', { method: 'GET' }),
         window.Remontada.apiRequest('getPowerUps', { method: 'GET' }),
-        window.Remontada.apiRequest('getTransactions', { method: 'GET', data: { limit: 12 } })
+        window.Remontada.apiRequest('getTransactions', { method: 'GET', data: { limit: 12 } }),
+        window.Remontada.apiRequest('getScoringRules', { method: 'GET' })
       ]);
       state.teams = responses[0].data || [];
       state.players = responses[1].data || [];
       state.powerUps = responses[2].data || [];
       state.recent = responses[3].data || [];
+      state.scoringRules = responses[4].data || [];
+      populateCategorySelect();
       populateTeamSelects();
       updateDependentSelects();
       renderRecentTransactions();
+      updatePreview();
       if (!settings.quiet) setStatus('', '');
     } catch (error) {
       setStatus(error.message || 'تعذر تحميل بيانات الإدارة.', 'error');
@@ -54,11 +61,22 @@
   function bindScoringForm() {
     const form = document.querySelector('[data-score-form]');
     if (!form) return;
-    ['team_id', 'player_id', 'base_points', 'reason', 'activity', 'power_up', 'captain_eligible'].forEach(function (name) {
-      const field = form.elements[name];
-      if (field) field.addEventListener('input', updatePreview);
-      if (field) field.addEventListener('change', function () {
-        if (name === 'team_id') updateDependentSelects();
+    const fields = form.elements;
+    if (fields.category) fields.category.addEventListener('change', function () {
+      populateReasonSelect();
+      applySelectedRule();
+      updatePreview();
+    });
+    if (fields.scoring_rule_id) fields.scoring_rule_id.addEventListener('change', function () {
+      applySelectedRule();
+      updatePreview();
+    });
+    ['team_id', 'player_id', 'base_points', 'activity', 'power_up', 'target_type'].forEach(function (name) {
+      const field = fields[name];
+      if (!field) return;
+      field.addEventListener('input', updatePreview);
+      field.addEventListener('change', function () {
+        if (name === 'team_id' || name === 'target_type') updateDependentSelects();
         updatePreview();
       });
     });
@@ -114,6 +132,46 @@
     });
   }
 
+  function populateCategorySelect() {
+    const select = document.querySelector('[data-score-form] [name="category"]');
+    if (!select) return;
+    const current = select.value;
+    const categories = uniqueCategories();
+    select.innerHTML = '<option value="">اختر التصنيف</option>' + categories.map(function (category) {
+      return '<option value="' + window.Remontada.escapeAttribute(category) + '">' + window.Remontada.escapeHtml(category) + '</option>';
+    }).join('');
+    if (current && categories.indexOf(current) !== -1) select.value = current;
+    populateReasonSelect();
+  }
+
+  function uniqueCategories() {
+    const map = {};
+    state.scoringRules.forEach(function (rule) { if (rule.category) map[rule.category] = true; });
+    return Object.keys(map).sort(function (a, b) {
+      const ai = categoryOrder.indexOf(a);
+      const bi = categoryOrder.indexOf(b);
+      return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi) || a.localeCompare(b);
+    });
+  }
+
+  function populateReasonSelect() {
+    const form = document.querySelector('[data-score-form]');
+    if (!form) return;
+    const fields = form.elements;
+    const select = fields.scoring_rule_id;
+    if (!select) return;
+    const category = fields.category ? fields.category.value : '';
+    const current = select.value;
+    const rules = state.scoringRules.filter(function (rule) { return !category || rule.category === category; });
+    select.disabled = !category || !rules.length;
+    let html = '<option value="">اختر سبب النقاط</option>';
+    html += rules.map(function (rule) {
+      return '<option value="' + window.Remontada.escapeAttribute(rule.id) + '">' + window.Remontada.escapeHtml(rule.reason) + ' - ' + signedPoints(rule.default_points) + '</option>';
+    }).join('');
+    select.innerHTML = html;
+    if (current && rules.some(function (rule) { return rule.id === current; })) select.value = current;
+  }
+
   function populateTeamSelects() {
     const options = '<option value="">اختر الفريق</option>' + state.teams.map(function (team) {
       return '<option value="' + window.Remontada.escapeAttribute(team.id) + '">' + window.Remontada.escapeHtml(team.team_name) + '</option>';
@@ -126,19 +184,30 @@
   }
 
   function updateDependentSelects() {
-    const scoringTeam = document.querySelector('[data-score-form] [name="team_id"]');
-    const selectedTeamId = scoringTeam ? scoringTeam.value : '';
-    populatePlayerSelect(document.querySelector('[data-score-form] [name="player_id"]'), selectedTeamId, true);
-    populatePowerSelect(document.querySelector('[data-score-form] [name="power_up"]'), selectedTeamId, true);
+    const scoringForm = document.querySelector('[data-score-form]');
+    if (scoringForm) {
+      const fields = scoringForm.elements;
+      const targetType = getTargetType();
+      const selectedTeamId = fields.team_id ? fields.team_id.value : '';
+      const playerSelect = fields.player_id;
+      const playerField = document.querySelector('[data-player-field]');
+      if (playerField) playerField.hidden = targetType === 'team';
+      populatePlayerSelect(playerSelect, selectedTeamId, targetType === 'team', targetType === 'team' ? 'الفريق بالكامل' : 'اختر اللاعب');
+      if (playerSelect) {
+        playerSelect.required = targetType !== 'team';
+        playerSelect.disabled = targetType === 'team';
+        if (targetType === 'team') playerSelect.value = 'TEAM';
+      }
+      populatePowerSelect(fields.power_up, selectedTeamId, true);
+    }
+
     const captainTeam = document.querySelector('[data-captain-form] [name="team_id"]');
     if (captainTeam) {
       populatePlayerSelect(document.querySelector('[data-captain-form] [name="captain_id"]'), captainTeam.value, false);
       populatePlayerSelect(document.querySelector('[data-captain-form] [name="vice_captain_id"]'), captainTeam.value, false, 'بدون نائب');
     }
     const resetTeam = document.querySelector('[data-reset-power-form] [name="team_id"]');
-    if (resetTeam) {
-      populatePowerSelect(document.querySelector('[data-reset-power-form] [name="power_up"]'), resetTeam.value, false);
-    }
+    if (resetTeam) populatePowerSelect(document.querySelector('[data-reset-power-form] [name="power_up"]'), resetTeam.value, false);
   }
 
   function populatePlayerSelect(select, teamId, includeTeamOption, emptyLabel) {
@@ -157,7 +226,7 @@
   function populatePowerSelect(select, teamId, hideUsed) {
     if (!select) return;
     const current = select.value;
-    let html = '<option value="">بدون Power-up</option>';
+    let html = '<option value="">بدون قدرة خاصة</option>';
     state.powerUps.filter(function (power) { return !teamId || power.team_id === teamId; }).forEach(function (power) {
       const used = truthy(power.used);
       if (hideUsed && used) return;
@@ -167,26 +236,67 @@
     if (current && Array.from(select.options).some(function (option) { return option.value === current; })) select.value = current;
   }
 
+  function applySelectedRule() {
+    const form = document.querySelector('[data-score-form]');
+    if (!form) return;
+    const fields = form.elements;
+    const rule = getSelectedRule();
+    if (!rule) {
+      fields.reason.value = '';
+      if (fields.base_points) fields.base_points.value = '';
+      if (fields.target_type) fields.target_type.disabled = false;
+      if (fields.captain_eligible) {
+        fields.captain_eligible.checked = false;
+        fields.captain_eligible.disabled = false;
+      }
+      updateCaptainIndicator(false);
+      updatePointsWarning();
+      updateDependentSelects();
+      return;
+    }
+    fields.reason.value = rule.reason || '';
+    fields.base_points.value = Number(rule.default_points || 0);
+    if (fields.target_type) {
+      fields.target_type.value = ruleTargetType(rule);
+      fields.target_type.disabled = true;
+    }
+    if (fields.captain_eligible) {
+      fields.captain_eligible.checked = truthy(rule.captain_eligible);
+      fields.captain_eligible.disabled = true;
+    }
+    updateCaptainIndicator(truthy(rule.captain_eligible));
+    updateDependentSelects();
+    updatePointsWarning();
+  }
+
   function updatePreview() {
     const form = document.querySelector('[data-score-form]');
     const preview = document.querySelector('[data-preview]');
     if (!form || !preview) return;
     const fields = form.elements;
+    const rule = getSelectedRule();
     const team = state.teams.filter(function (item) { return item.id === fields.team_id.value; })[0];
-    const playerId = fields.player_id.value === 'TEAM' ? '' : fields.player_id.value;
+    const targetType = getTargetType();
+    const playerId = targetType === 'team' ? '' : fields.player_id.value;
     const player = state.players.filter(function (item) { return item.id === playerId; })[0];
     const base = Number(fields.base_points.value || 0);
-    const captainEligible = fields.captain_eligible.checked;
-    const power = fields.power_up.value;
+    const captainEligible = fields.captain_eligible ? fields.captain_eligible.checked : false;
+    const power = fields.power_up ? fields.power_up.value : '';
     const calc = calculatePreview(base, player, captainEligible, power);
+    updatePointsWarning();
     preview.innerHTML = '<strong>معاينة قبل الحفظ</strong>' +
+      previewLine('التصنيف', rule ? rule.category : 'لم يتم الاختيار') +
+      previewLine('سبب النقاط', rule ? rule.reason : 'لم يتم الاختيار') +
       previewLine('الفريق', team ? team.team_name : 'لم يتم الاختيار') +
-      previewLine('المستهدف', player ? player.player_name : 'الفريق بالكامل') +
-      previewLine('النقاط الأساسية', Number.isFinite(base) ? window.Remontada.formatPoints(base) : 'غير صالحة') +
-      previewLine('المضاعف', calc.multiplier + 'x') +
-      previewLine('Power-up', power ? window.Remontada.getPowerLabel(power) : 'بدون') +
-      previewLine('النقاط النهائية', window.Remontada.formatPoints(calc.finalPoints));
+      previewLine('المستهدف', targetType === 'team' ? 'الفريق بالكامل' : (player ? player.player_name : 'اختر اللاعب')) +
+      previewLine('القيمة الأساسية', rule ? signedPoints(rule.default_points) : 'غير محددة') +
+      previewLine('النقاط المدخلة', Number.isFinite(base) ? signedPoints(base) : 'غير صالحة') +
+      previewLine('مضاعف القائد', captainEligible ? 'مؤهل' : 'غير مؤهل') +
+      previewLine('المضاعف النهائي', calc.multiplier + 'x') +
+      previewLine('القدرة الخاصة', power ? window.Remontada.getPowerLabel(power) : 'بدون') +
+      previewLine('النقاط النهائية', signedPoints(calc.finalPoints));
   }
+
   function calculatePreview(base, player, captainEligible, power) {
     let multiplier = 1;
     if (player && captainEligible) {
@@ -217,21 +327,33 @@
     const form = event.currentTarget;
     const fields = form.elements;
     const submit = form.querySelector('button[type="submit"]');
+    const rule = getSelectedRule();
+    const targetType = getTargetType();
+    const playerValue = targetType === 'team' ? 'TEAM' : fields.player_id.value;
     const payload = {
       session_token: state.session.token,
       transaction_id: window.Remontada.makeTransactionId('WEB'),
+      scoring_rule_id: fields.scoring_rule_id.value,
       team_id: fields.team_id.value,
-      player_id: fields.player_id.value,
+      player_id: playerValue,
       base_points: fields.base_points.value,
       reason: fields.reason.value,
       activity: fields.activity.value,
-      type: fields.player_id.value === 'TEAM' ? 'team' : 'manual',
+      type: targetType === 'team' ? 'team' : 'manual',
       power_up: fields.power_up.value,
       added_by: fields.added_by.value || state.session.display_name,
-      captain_eligible: fields.captain_eligible.checked ? 'true' : 'false'
+      captain_eligible: fields.captain_eligible && fields.captain_eligible.checked ? 'true' : 'false'
     };
+    if (!rule) {
+      setStatus('اختر قاعدة نقاط صحيحة قبل الحفظ.', 'error');
+      return;
+    }
     if (!payload.team_id || !payload.base_points || !payload.reason || !payload.activity || !payload.added_by) {
-      setStatus('أكمل الفريق، السبب، النشاط، النقاط، واسم المسؤول.', 'error');
+      setStatus('أكمل الفريق، سبب النقاط، النشاط، النقاط، واسم المسؤول.', 'error');
+      return;
+    }
+    if (targetType !== 'team' && !payload.player_id) {
+      setStatus('اختر اللاعب لهذا البند الفردي.', 'error');
       return;
     }
     state.submitting = true;
@@ -239,11 +361,10 @@
     setStatus('جاري حفظ الحركة...', 'info');
     try {
       await window.Remontada.apiRequest('addTransaction', { method: 'POST', data: payload });
-      fields.base_points.value = '';
-      fields.reason.value = '';
       fields.activity.value = '';
       fields.power_up.value = '';
-      fields.captain_eligible.checked = false;
+      if (targetType !== 'team') fields.player_id.value = '';
+      if (rule) fields.base_points.value = Number(rule.default_points || 0);
       await loadAdminData({ quiet: true });
       updatePreview();
       setStatus('تم حفظ الحركة وتحديث النقاط.', 'success');
@@ -309,8 +430,49 @@
     }).join('');
   }
 
+  function getSelectedRule() {
+    const select = document.querySelector('[data-score-form] [name="scoring_rule_id"]');
+    const id = select ? select.value : '';
+    return state.scoringRules.filter(function (rule) { return rule.id === id; })[0] || null;
+  }
+
+  function getTargetType() {
+    const form = document.querySelector('[data-score-form]');
+    if (!form || !form.elements.target_type) return 'individual';
+    return form.elements.target_type.value === 'team' ? 'team' : 'individual';
+  }
+
+  function ruleTargetType(rule) {
+    return String(rule.applies_to || '').trim() === 'الفريق' ? 'team' : 'individual';
+  }
+
+  function updateCaptainIndicator(eligible) {
+    const checkbox = document.querySelector('[data-score-form] [name="captain_eligible"]');
+    const wrapper = checkbox ? checkbox.closest('.checkbox-field') : null;
+    const label = document.querySelector('[data-captain-indicator]');
+    if (wrapper) wrapper.classList.toggle('is-eligible', !!eligible);
+    if (label) label.textContent = eligible ? 'هذه الحركة تُحتسب للكابتن ونائب القائد' : 'هذه الحركة غير مؤهلة لمضاعف القائد أو نائب القائد';
+  }
+
+  function updatePointsWarning() {
+    const warning = document.querySelector('[data-points-warning]');
+    const form = document.querySelector('[data-score-form]');
+    if (!warning || !form) return;
+    const rule = getSelectedRule();
+    const value = Number(form.elements.base_points.value || 0);
+    const defaultValue = rule ? Number(rule.default_points || 0) : 0;
+    const changed = rule && Number.isFinite(value) && value !== defaultValue;
+    warning.hidden = !changed;
+    warning.textContent = changed ? 'تنبيه: القيمة مختلفة عن القاعدة الأساسية ' + signedPoints(defaultValue) + '.' : '';
+  }
+
   function previewLine(label, value) {
     return '<div class="preview-line"><span>' + window.Remontada.escapeHtml(label) + '</span><span>' + window.Remontada.escapeHtml(value) + '</span></div>';
+  }
+
+  function signedPoints(value) {
+    const points = Number(value || 0);
+    return (points > 0 ? '+' : '') + window.Remontada.formatPoints(points) + ' نقطة';
   }
 
   function setStatus(message, type) {

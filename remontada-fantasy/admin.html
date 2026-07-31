@@ -21,6 +21,7 @@
       </a>
       <nav class="nav-links" aria-label="التنقل الرئيسي">
         <a href="index.html">الترتيب</a>
+        <a href="scoring-rules.html">قواعد النقاط</a>
         <a href="display.html">شاشة العرض</a>
         <button type="button" data-logout>تسجيل خروج</button>
       </nav>
@@ -28,6 +29,7 @@
 
     <nav class="mobile-nav" aria-label="تنقل الموبايل">
       <a href="index.html">الترتيب</a>
+      <a href="scoring-rules.html">قواعد النقاط</a>
       <a href="display.html">العرض</a>
       <a class="active" href="admin.html">الإدارة</a>
       <a href="login.html">الدخول</a>
@@ -43,25 +45,29 @@
         <form class="form-stack" data-score-form>
           <div class="form-grid">
             <div class="field">
+              <label for="score-category">تصنيف النقاط</label>
+              <select id="score-category" name="category" data-score-category required></select>
+            </div>
+            <div class="field">
+              <label for="score-rule">سبب النقاط</label>
+              <select id="score-rule" name="scoring_rule_id" required></select>
+              <input name="reason" type="hidden">
+            </div>
+            <div class="field">
+              <label for="score-target-type">نوع المستهدف</label>
+              <select id="score-target-type" name="target_type" required>
+                <option value="individual">فرد</option>
+                <option value="team">فريق</option>
+              </select>
+            </div>
+            <div class="field">
               <label for="score-team">الفريق</label>
               <select id="score-team" name="team_id" data-team-select required></select>
             </div>
-            <div class="field">
-              <label for="score-player">المستهدف</label>
+            <div class="field" data-player-field>
+              <label for="score-player">اللاعب</label>
               <select id="score-player" name="player_id" required></select>
-              <small>اختر لاعبا أو الفريق بالكامل.</small>
-            </div>
-            <div class="field">
-              <label for="score-reason">سبب النقاط</label>
-              <select id="score-reason" name="reason" required>
-                <option value="">اختر السبب</option>
-                <option value="فوز في نشاط">فوز في نشاط</option>
-                <option value="إجابة صحيحة">إجابة صحيحة</option>
-                <option value="روح فريق">روح فريق</option>
-                <option value="التزام وتنظيم">التزام وتنظيم</option>
-                <option value="مخالفة أو خصم">مخالفة أو خصم</option>
-                <option value="قرار إداري">قرار إداري</option>
-              </select>
+              <small>يظهر للاختيارات الفردية فقط.</small>
             </div>
             <div class="field">
               <label for="score-activity">النشاط</label>
@@ -78,9 +84,10 @@
             <div class="field">
               <label for="score-points">النقاط</label>
               <input id="score-points" name="base_points" type="number" step="0.5" placeholder="مثال: 10 أو -5" required>
+              <small class="points-warning" data-points-warning hidden></small>
             </div>
             <div class="field">
-              <label for="score-power">Power-up</label>
+              <label for="score-power">القدرة الخاصة</label>
               <select id="score-power" name="power_up"></select>
             </div>
             <div class="field">
@@ -89,7 +96,7 @@
             </div>
             <label class="checkbox-field">
               <input type="checkbox" name="captain_eligible">
-              <span>هذه الحركة مؤهلة لمضاعف القائد أو نائب القائد</span>
+              <span data-captain-indicator>هذه الحركة غير مؤهلة لمضاعف القائد أو نائب القائد</span>
             </label>
           </div>
 
@@ -143,9 +150,9 @@
           </form>
 
           <form class="mini-form" data-reset-power-form>
-            <h3>إعادة Power-up</h3>
+            <h3>إعادة قدرة خاصة</h3>
             <div class="field"><label>الفريق</label><select name="team_id" data-team-select required></select></div>
-            <div class="field"><label>Power-up</label><select name="power_up" required></select></div>
+            <div class="field"><label>القدرة الخاصة</label><select name="power_up" required></select></div>
             <button class="ghost-button" type="submit">إعادة الاستخدام</button>
           </form>
         </div>

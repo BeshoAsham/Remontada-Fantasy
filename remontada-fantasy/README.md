@@ -21,10 +21,12 @@ remontada-fantasy/
 ├── admin.html
 ├── display.html
 ├── login.html
+├── scoring-rules.html
 ├── css/
 │   ├── main.css
 │   ├── admin.css
-│   └── display.css
+│   ├── display.css
+│   └── scoring-rules.css
 ├── js/
 │   ├── config.js
 │   ├── api.js
@@ -32,6 +34,7 @@ remontada-fantasy/
 │   ├── team.js
 │   ├── admin.js
 │   ├── display.js
+│   ├── scoring-rules.js
 │   └── auth.js
 ├── assets/
 │   ├── images/
@@ -48,9 +51,10 @@ remontada-fantasy/
 ```text
 Teams: id, team_name, color, logo, created_at, active
 Players: id, player_name, team_id, image, position, is_captain, is_vice_captain, active
-Transactions: id, created_at, team_id, player_id, base_points, multiplier, final_points, reason, activity, type, power_up, added_by, reversed_transaction_id, status
+Transactions: id, created_at, team_id, player_id, base_points, multiplier, final_points, reason, activity, type, power_up, added_by, reversed_transaction_id, status, scoring_rule_id
 PowerUps: id, team_id, power_name, used, used_at, used_by
 Admins: id, username, pin, display_name, active
+ScoringRules: id, category, reason, default_points, applies_to, captain_eligible, active, description, display_order
 Settings: key, value
 ```
 
@@ -75,6 +79,7 @@ https://docs.google.com/spreadsheets/d/THIS_IS_THE_SPREADSHEET_ID/edit
 8. شغل الدالة `setupSheets()` من محرر Apps Script.
 9. وافق على الصلاحيات المطلوبة.
 10. شغل الدالة `seedDemoData()` لإضافة 4 فرق ولاعبين وبيانات تجريبية.
+11. شغل الدالة `seedScoringRules()` لإضافة قواعد النقاط الرسمية إذا لم تكن موجودة.
 
 بيانات تسجيل الدخول التجريبية بعد `seedDemoData()`:
 
@@ -95,6 +100,7 @@ PIN: 2026
 
 ```text
 https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec?action=getLeaderboard
+https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec?action=getScoringRules
 ```
 
 يجب أن ترى JSON يحتوي على `success: true`.
@@ -124,7 +130,7 @@ window.REMONTADA_CONFIG = {
 
 ملاحظة: إذا كان `API_URL` فارغا و`DEMO_MODE` يساوي `true` سيعمل الموقع ببيانات demo داخل المتصفح. بمجرد وضع `API_URL` لن يستخدم الموقع بيانات demo. للعودة إلى demo mode مؤقتا اجعل `API_URL` فارغا واضبط `DEMO_MODE: true`.
 
-بيانات شاشة العرض مثل اليوم الحالي والنشاط الحالي والنشاط القادم والاقتباسات تأتي من شيت `Settings` في Google Sheets، وليس من `config.js`.
+بيانات شاشة العرض مثل اليوم الحالي والنشاط الحالي والنشاط القادم والاقتباسات تأتي من شيت `Settings` في Google Sheets، وليس من `config.js`. شريحة "فرصة نقاط" في شاشة العرض تأتي من شيت `ScoringRules`.
 
 أضف أو عدل هذه المفاتيح في شيت `Settings`:
 
@@ -249,7 +255,7 @@ PIN: 2026
 
 - اسم عمود أو ترتيب الأعمدة تغير عن العقد المطلوب.
 - شغل `setupSheets()` لإعادة كتابة رؤوس الأعمدة المطلوبة.
-- راجع أن أسماء الشيتات هي: `Teams`, `Players`, `Transactions`, `PowerUps`, `Admins`, `Settings`.
+- راجع أن أسماء الشيتات هي: `Teams`, `Players`, `Transactions`, `PowerUps`, `Admins`, `ScoringRules`, `Settings`.
 
 `Invalid username, PIN, or inactive admin`
 

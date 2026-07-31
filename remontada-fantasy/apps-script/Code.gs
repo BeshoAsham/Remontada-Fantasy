@@ -5,10 +5,14 @@ const POWER_UP_NAMES = ['Triple Captain', 'Double Points', 'Shield', 'Comeback B
 const SHEET_HEADERS = {
   Teams: ['id', 'team_name', 'color', 'logo', 'created_at', 'active'],
   Players: ['id', 'player_name', 'team_id', 'image', 'position', 'is_captain', 'is_vice_captain', 'active'],
-  Transactions: ['id', 'created_at', 'team_id', 'player_id', 'base_points', 'multiplier', 'final_points', 'reason', 'activity', 'type', 'power_up', 'added_by', 'reversed_transaction_id', 'status'],
+  Transactions: ['id', 'created_at', 'team_id', 'player_id', 'base_points', 'multiplier', 'final_points', 'reason', 'activity', 'type', 'power_up', 'added_by', 'reversed_transaction_id', 'status', 'scoring_rule_id'],
   PowerUps: ['id', 'team_id', 'power_name', 'used', 'used_at', 'used_by'],
   Admins: ['id', 'username', 'pin', 'display_name', 'active'],
+  ScoringRules: ['id', 'category', 'reason', 'default_points', 'applies_to', 'captain_eligible', 'active', 'description', 'display_order'],
   Settings: ['key', 'value']
+};
+const OPTIONAL_TRAILING_HEADERS = {
+  Transactions: ['scoring_rule_id']
 };
 
 function doGet(e) { return handleRequest_('GET', e); }
@@ -18,7 +22,7 @@ function handleRequest_(method, e) {
   try {
     const request = parseRequest_(e);
     const action = sanitizeText_(request.action, 60);
-    if (!action) throw new Error('Missing action.');
+    if (!action) throw new Error('نوع الطلب غير محدد.');
     if (method === 'GET') {
       const actions = {
         getLeaderboard: getLeaderboard_,
@@ -27,10 +31,11 @@ function handleRequest_(method, e) {
         getTeamDetails: getTeamDetails_,
         getTransactions: getTransactions_,
         getPowerUps: getPowerUps_,
+        getScoringRules: getScoringRules_,
         getDisplayMeta: getDisplayMeta_,
         login: login_
       };
-      if (!actions[action]) throw new Error('Unsupported GET action: ' + action);
+      if (!actions[action]) throw new Error('نوع طلب القراءة غير مدعوم.');
       return json_(true, actions[action](request));
     }
     if (method === 'POST') {
@@ -43,10 +48,10 @@ function handleRequest_(method, e) {
         createPlayer: createPlayer_,
         updateCaptain: updateCaptain_
       };
-      if (!actions[action]) throw new Error('Unsupported POST action: ' + action);
+      if (!actions[action]) throw new Error('نوع طلب الحفظ غير مدعوم.');
       return json_(true, actions[action](request));
     }
-    throw new Error('Unsupported HTTP method.');
+    throw new Error('طريقة الطلب غير مدعومة.');
   } catch (error) {
     return json_(false, null, error.message || String(error));
   }
@@ -59,7 +64,7 @@ function setupSheets() {
     ensureHeaders_(sheet, SHEET_HEADERS[name]);
   });
   ensureDefaultSettings_();
-  return 'Sheets are ready.';
+  return 'تم تجهيز الجداول.';
 }
 
 function seedDemoData() {
@@ -97,14 +102,27 @@ function seedDemoData() {
     { id: 'A02', username: 'score', pin: '1111', display_name: 'لجنة النقاط', active: true }
   ]);
   clearAndWrite_('Settings', defaultSettings_());
-  return 'Demo data seeded. Login with username admin and PIN 2026.';
+  seedScoringRules();
+  return 'تم تجهيز بيانات تجربة. بيانات الدخول: admin / 2026.';
+}
+
+function seedScoringRules() {
+  setupSheets();
+  const existing = mapBy_(readRows_('ScoringRules'), 'id');
+  let inserted = 0;
+  scoringRulesSeed_().forEach(function (rule) {
+    if (existing[rule.id]) return;
+    appendObject_('ScoringRules', rule);
+    inserted += 1;
+  });
+  return 'تم تجهيز قواعد النقاط. عدد القواعد الجديدة: ' + inserted;
 }
 
 function setSpreadsheetId(spreadsheetId) {
   const id = sanitizeText_(spreadsheetId, 140);
-  if (!id) throw new Error('Spreadsheet ID is required.');
+  if (!id) throw new Error('رقم ملف البيانات مطلوب.');
   SCRIPT_PROPERTIES.setProperty(SPREADSHEET_ID_KEY, id);
-  return 'Spreadsheet ID saved.';
+  return 'تم حفظ رقم ملف البيانات.';
 }
 
 function getLeaderboard_(params) {
@@ -140,10 +158,10 @@ function getPlayers_(params) {
 
 function getTeamDetails_(params) {
   const teamId = sanitizeText_(params.team_id || params.id || '', 30).toUpperCase();
-  if (!teamId) throw new Error('Team ID is required.');
+  if (!teamId) throw new Error('رقم الفريق مطلوب.');
   const data = readDatabase_();
   const team = data.teams.filter(function (item) { return item.id === teamId && isActive_(item.active); })[0];
-  if (!team) throw new Error('Team not found or inactive.');
+  if (!team) throw new Error('الفريق غير موجود أو غير نشط.');
   const teams = data.teams.filter(function (item) { return isActive_(item.active); });
   const transactions = data.transactions.filter(isActiveTransaction_);
   const rankedTeam = mapBy_(rankTeams_(teams, calculateTeamTotals_(teams, transactions)), 'id')[teamId];
@@ -173,6 +191,15 @@ function getPowerUps_(params) {
   return readRows_('PowerUps').filter(function (powerUp) { return !teamId || powerUp.team_id === teamId; });
 }
 
+function getScoringRules_(params) {
+  const category = sanitizeText_(params.category || '', 80);
+  return readRows_('ScoringRules').filter(function (rule) {
+    return isActive_(rule.active) && (!category || rule.category === category);
+  }).map(normalizeScoringRule_).sort(function (a, b) {
+    return number_(a.display_order) - number_(b.display_order) || String(a.reason).localeCompare(String(b.reason));
+  });
+}
+
 function getDisplayMeta_() {
   const settings = settingsMap_(readRows_('Settings'));
   const defaults = settingsMap_(defaultSettings_());
@@ -192,9 +219,9 @@ function getDisplayMeta_() {
 function login_(params) {
   const username = sanitizeText_(params.username || '', 60).toLowerCase();
   const pin = sanitizeText_(params.pin || '', 30);
-  if (!username || !pin) throw new Error('Username and PIN are required.');
+  if (!username || !pin) throw new Error('اسم المستخدم والرقم السري مطلوبان.');
   const admin = readRows_('Admins').filter(function (item) { return String(item.username).toLowerCase() === username && String(item.pin) === pin && isActive_(item.active); })[0];
-  if (!admin) throw new Error('Invalid username, PIN, or inactive admin.');
+  if (!admin) throw new Error('بيانات الدخول غير صحيحة أو الحساب غير نشط.');
   const token = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
   CacheService.getScriptCache().put('session_' + token, JSON.stringify({ id: admin.id, username: admin.username, display_name: admin.display_name }), SESSION_TTL_SECONDS);
   return { token: token, display_name: admin.display_name, expires_in_seconds: SESSION_TTL_SECONDS };
@@ -215,19 +242,21 @@ function addTransaction_(params) {
     const activity = sanitizeText_(params.activity || '', 160);
     const type = sanitizeText_(params.type || (playerId ? 'manual' : 'team'), 60);
     const powerUp = sanitizeText_(params.power_up || '', 80);
+    const scoringRuleId = sanitizeText_(params.scoring_rule_id || '', 30);
     const addedBy = sanitizeText_(params.added_by || admin.display_name || admin.username, 80);
     const captainEligible = boolean_(params.captain_eligible);
     const team = data.teams.filter(function (item) { return item.id === teamId && isActive_(item.active); })[0];
-    if (!team) throw new Error('Invalid or inactive team ID.');
-    if (!transactionId) throw new Error('Transaction ID is required.');
-    if (data.transactions.some(function (item) { return item.id === transactionId; })) throw new Error('Duplicate transaction ID rejected.');
-    if (!isFinite(basePoints) || basePoints === 0) throw new Error('Points must be a non-zero number.');
-    if (!reason) throw new Error('Scoring reason is required.');
-    if (!activity) throw new Error('Activity is required.');
+    if (!team) throw new Error('الفريق غير موجود أو غير نشط.');
+    if (!transactionId) throw new Error('رقم الحركة مطلوب.');
+    if (data.transactions.some(function (item) { return item.id === transactionId; })) throw new Error('هذه الحركة تم إرسالها من قبل.');
+    if (!isFinite(basePoints) || basePoints === 0) throw new Error('النقاط يجب أن تكون رقما غير صفري.');
+    if (!reason) throw new Error('سبب النقاط مطلوب.');
+    if (!activity) throw new Error('النشاط مطلوب.');
+    if (scoringRuleId) validateScoringRule_(scoringRuleId, reason);
     let player = null;
     if (playerId) {
       player = data.players.filter(function (item) { return item.id === playerId && item.team_id === teamId && isActive_(item.active); })[0];
-      if (!player) throw new Error('Invalid player ID for the selected team.');
+      if (!player) throw new Error('اللاعب غير موجود داخل الفريق المحدد.');
     }
     let multiplier = 1;
     if (player && captainEligible) {
@@ -237,10 +266,10 @@ function addTransaction_(params) {
     let finalPoints = basePoints * multiplier;
     let powerInfo = null;
     if (powerUp) {
-      if (POWER_UP_NAMES.indexOf(powerUp) === -1) throw new Error('Invalid power-up.');
+      if (POWER_UP_NAMES.indexOf(powerUp) === -1) throw new Error('القدرة الخاصة غير صحيحة.');
       powerInfo = findPowerUpRow_(teamId, powerUp);
-      if (!powerInfo) throw new Error('Power-up does not exist for this team.');
-      if (boolean_(powerInfo.row.used)) throw new Error('This power-up has already been used.');
+      if (!powerInfo) throw new Error('هذه القدرة الخاصة غير موجودة لهذا الفريق.');
+      if (boolean_(powerInfo.row.used)) throw new Error('تم استخدام هذه القدرة الخاصة من قبل.');
       const effect = applyPowerUp_(powerUp, basePoints, multiplier, finalPoints, player, captainEligible);
       multiplier = effect.multiplier;
       finalPoints = effect.finalPoints;
@@ -260,7 +289,8 @@ function addTransaction_(params) {
       power_up: powerUp,
       added_by: addedBy,
       reversed_transaction_id: '',
-      status: 'ACTIVE'
+      status: 'ACTIVE',
+      scoring_rule_id: scoringRuleId
     };
     appendObject_('Transactions', transaction);
     if (powerInfo) setPowerUpUsage_(powerInfo.sheet, powerInfo.rowNumber, true, now, addedBy);
@@ -277,14 +307,14 @@ function undoTransaction_(params) {
     const admin = requireAdmin_(params);
     const data = readDatabase_();
     const targetId = sanitizeText_(params.transaction_id || params.id || '', 80);
-    if (!targetId) throw new Error('Transaction ID is required for undo.');
+    if (!targetId) throw new Error('رقم الحركة مطلوب للتراجع.');
     const target = data.transactions.filter(function (item) { return item.id === targetId && isActiveTransaction_(item); })[0];
-    if (!target) throw new Error('Active transaction not found.');
-    if (String(target.type).toLowerCase() === 'undo') throw new Error('Undo transactions cannot be undone from this action.');
+    if (!target) throw new Error('الحركة النشطة غير موجودة.');
+    if (String(target.type).toLowerCase() === 'undo') throw new Error('لا يمكن التراجع عن حركة تراجع من هنا.');
     const alreadyReversed = data.transactions.some(function (item) { return isActiveTransaction_(item) && item.reversed_transaction_id === targetId; });
-    if (alreadyReversed) throw new Error('This transaction has already been reversed.');
+    if (alreadyReversed) throw new Error('تم التراجع عن هذه الحركة بالفعل.');
     const transactionId = sanitizeText_(params.undo_transaction_id || generateId_('UNDO'), 80);
-    if (data.transactions.some(function (item) { return item.id === transactionId; })) throw new Error('Duplicate undo transaction ID rejected.');
+    if (data.transactions.some(function (item) { return item.id === transactionId; })) throw new Error('تم إرسال حركة التراجع من قبل.');
     const now = new Date().toISOString();
     const finalPoints = round_(-number_(target.final_points));
     const addedBy = sanitizeText_(params.added_by || admin.display_name || admin.username, 80);
@@ -302,7 +332,8 @@ function undoTransaction_(params) {
       power_up: '',
       added_by: addedBy,
       reversed_transaction_id: target.id,
-      status: 'ACTIVE'
+      status: 'ACTIVE',
+      scoring_rule_id: ''
     };
     appendObject_('Transactions', transaction);
     return { transaction: transaction };
@@ -319,10 +350,10 @@ function usePowerUp_(params) {
     const teamId = sanitizeText_(params.team_id || '', 30).toUpperCase();
     const powerName = sanitizeText_(params.power_name || params.power_up || '', 80);
     validateTeamExists_(teamId);
-    if (POWER_UP_NAMES.indexOf(powerName) === -1) throw new Error('Invalid power-up.');
+    if (POWER_UP_NAMES.indexOf(powerName) === -1) throw new Error('القدرة الخاصة غير صحيحة.');
     const powerInfo = findPowerUpRow_(teamId, powerName);
-    if (!powerInfo) throw new Error('Power-up does not exist for this team.');
-    if (boolean_(powerInfo.row.used)) throw new Error('This power-up has already been used.');
+    if (!powerInfo) throw new Error('هذه القدرة الخاصة غير موجودة لهذا الفريق.');
+    if (boolean_(powerInfo.row.used)) throw new Error('تم استخدام هذه القدرة الخاصة من قبل.');
     const now = new Date().toISOString();
     setPowerUpUsage_(powerInfo.sheet, powerInfo.rowNumber, true, now, admin.display_name || admin.username);
     return { team_id: teamId, power_name: powerName, used: true, used_at: now };
@@ -339,9 +370,9 @@ function resetPowerUp_(params) {
     const teamId = sanitizeText_(params.team_id || '', 30).toUpperCase();
     const powerName = sanitizeText_(params.power_name || params.power_up || '', 80);
     validateTeamExists_(teamId);
-    if (POWER_UP_NAMES.indexOf(powerName) === -1) throw new Error('Invalid power-up.');
+    if (POWER_UP_NAMES.indexOf(powerName) === -1) throw new Error('القدرة الخاصة غير صحيحة.');
     const powerInfo = findPowerUpRow_(teamId, powerName);
-    if (!powerInfo) throw new Error('Power-up does not exist for this team.');
+    if (!powerInfo) throw new Error('هذه القدرة الخاصة غير موجودة لهذا الفريق.');
     setPowerUpUsage_(powerInfo.sheet, powerInfo.rowNumber, false, '', '');
     return { team_id: teamId, power_name: powerName, used: false };
   } finally {
@@ -358,8 +389,8 @@ function createTeam_(params) {
     const teamName = sanitizeText_(params.team_name || params.name || '', 100);
     const color = sanitizeColor_(params.color || '#F97316');
     const logo = sanitizeText_(params.logo || '', 240);
-    if (!id || !teamName) throw new Error('Team ID and name are required.');
-    if (readRows_('Teams').some(function (item) { return item.id === id; })) throw new Error('Team ID already exists.');
+    if (!id || !teamName) throw new Error('رقم الفريق واسمه مطلوبان.');
+    if (readRows_('Teams').some(function (item) { return item.id === id; })) throw new Error('رقم الفريق موجود من قبل.');
     const team = { id: id, team_name: teamName, color: color, logo: logo, created_at: new Date().toISOString(), active: true };
     appendObject_('Teams', team);
     POWER_UP_NAMES.forEach(function (name) { appendObject_('PowerUps', { id: id + '-' + slug_(name), team_id: id, power_name: name, used: false, used_at: '', used_by: '' }); });
@@ -379,9 +410,9 @@ function createPlayer_(params) {
     const teamId = sanitizeText_(params.team_id || '', 30).toUpperCase();
     const image = sanitizeText_(params.image || '', 240);
     const position = sanitizeText_(params.position || 'لاعب', 60);
-    if (!id || !playerName || !teamId) throw new Error('Player ID, player name, and team ID are required.');
+    if (!id || !playerName || !teamId) throw new Error('رقم اللاعب واسمه والفريق مطلوبة.');
     validateTeamExists_(teamId);
-    if (readRows_('Players').some(function (item) { return item.id === id; })) throw new Error('Player ID already exists.');
+    if (readRows_('Players').some(function (item) { return item.id === id; })) throw new Error('رقم اللاعب موجود من قبل.');
     const player = { id: id, player_name: playerName, team_id: teamId, image: image, position: position, is_captain: false, is_vice_captain: false, active: true };
     appendObject_('Players', player);
     return { player: player };
@@ -398,16 +429,16 @@ function updateCaptain_(params) {
     const teamId = sanitizeText_(params.team_id || '', 30).toUpperCase();
     const captainId = sanitizeText_(params.captain_id || '', 30).toUpperCase();
     const viceId = sanitizeText_(params.vice_captain_id || '', 30).toUpperCase();
-    if (!teamId || !captainId) throw new Error('Team ID and captain ID are required.');
-    if (viceId && captainId === viceId) throw new Error('Captain and vice captain must be different players.');
+    if (!teamId || !captainId) throw new Error('الفريق والقائد مطلوبان.');
+    if (viceId && captainId === viceId) throw new Error('القائد ونائب القائد يجب أن يكونا لاعبين مختلفين.');
     validateTeamExists_(teamId);
     const sheet = getSheet_('Players');
     const rows = readRowsWithMeta_('Players');
     const headers = headerMap_(sheet);
     const captain = rows.filter(function (item) { return item.row.id === captainId && item.row.team_id === teamId && isActive_(item.row.active); })[0];
     const vice = viceId ? rows.filter(function (item) { return item.row.id === viceId && item.row.team_id === teamId && isActive_(item.row.active); })[0] : null;
-    if (!captain) throw new Error('Captain player not found in selected team.');
-    if (viceId && !vice) throw new Error('Vice captain player not found in selected team.');
+    if (!captain) throw new Error('القائد غير موجود داخل الفريق المحدد.');
+    if (viceId && !vice) throw new Error('نائب القائد غير موجود داخل الفريق المحدد.');
     rows.forEach(function (item) {
       if (item.row.team_id === teamId) {
         sheet.getRange(item.rowNumber, headers.is_captain + 1).setValue(item.row.id === captainId);
@@ -423,7 +454,7 @@ function applyPowerUp_(powerUp, basePoints, multiplier, currentFinalPoints, play
   let nextMultiplier = multiplier;
   let finalPoints = currentFinalPoints;
   if (powerUp === 'Triple Captain') {
-    if (!player || !captainEligible || !isActive_(player.is_captain)) throw new Error('Triple Captain requires a captain-eligible transaction for the captain.');
+    if (!player || !captainEligible || !isActive_(player.is_captain)) throw new Error('القائد الثلاثي يحتاج حركة مؤهلة لقائد الفريق.');
     nextMultiplier = 3;
     finalPoints = basePoints * nextMultiplier;
   }
@@ -433,12 +464,12 @@ function applyPowerUp_(powerUp, basePoints, multiplier, currentFinalPoints, play
   }
   if (powerUp === 'Shield') finalPoints = Math.max(0, currentFinalPoints);
   if (powerUp === 'Comeback Boost') {
-    if (basePoints <= 0) throw new Error('Comeback Boost can only be used with positive points.');
+    if (basePoints <= 0) throw new Error('دفعة العودة تستخدم مع نقاط موجبة فقط.');
     nextMultiplier = nextMultiplier * 1.5;
     finalPoints = basePoints * nextMultiplier;
   }
   if (powerUp === 'Golden Goal') {
-    if (basePoints <= 0) throw new Error('Golden Goal can only be used with positive points.');
+    if (basePoints <= 0) throw new Error('الهدف الذهبي يستخدم مع نقاط موجبة فقط.');
     finalPoints = currentFinalPoints + 10;
   }
   return { multiplier: round_(nextMultiplier), finalPoints: round_(finalPoints) };
@@ -446,18 +477,18 @@ function applyPowerUp_(powerUp, basePoints, multiplier, currentFinalPoints, play
 
 function requireAdmin_(params) {
   const token = sanitizeText_(params.session_token || params.token || '', 160);
-  if (!token) throw new Error('Admin session token is required.');
+  if (!token) throw new Error('جلسة الإدارة غير موجودة. افتح صفحة تسجيل الدخول.');
   const raw = CacheService.getScriptCache().get('session_' + token);
-  if (!raw) throw new Error('Admin session expired. Please login again.');
+  if (!raw) throw new Error('انتهت جلسة الإدارة. سجل الدخول مرة أخرى.');
   const session = JSON.parse(raw);
   const admin = readRows_('Admins').filter(function (item) { return item.id === session.id && isActive_(item.active); })[0];
-  if (!admin) throw new Error('Inactive admin rejected.');
+  if (!admin) throw new Error('حساب الإدارة غير نشط.');
   return admin;
 }
 
 function validateTeamExists_(teamId) {
   const team = readRows_('Teams').filter(function (item) { return item.id === teamId && isActive_(item.active); })[0];
-  if (!team) throw new Error('Invalid or inactive team ID.');
+  if (!team) throw new Error('الفريق غير موجود أو غير نشط.');
   return team;
 }
 
@@ -551,6 +582,7 @@ function readRowsWithMeta_(sheetName) {
 function appendObject_(sheetName, value) {
   const sheet = getSheet_(sheetName);
   const headers = SHEET_HEADERS[sheetName];
+  ensureHeaders_(sheet, headers);
   const currentHeaders = sheet.getRange(1, 1, 1, headers.length).getValues()[0].map(function (header) { return String(header).trim(); });
   assertHeadersMatch_(sheetName, currentHeaders, headers);
   sheet.appendRow(headers.map(function (header) { return Object.prototype.hasOwnProperty.call(value, header) ? value[header] : ''; }));
@@ -568,7 +600,7 @@ function clearAndWrite_(sheetName, objects) {
 
 function getSheet_(sheetName) {
   const sheet = getSpreadsheet_().getSheetByName(sheetName);
-  if (!sheet) throw new Error('Missing sheet: ' + sheetName + '. Run setupSheets() first.');
+  if (!sheet) throw new Error('جدول مطلوب غير موجود. شغل تجهيز الجداول أولا.');
   return sheet;
 }
 
@@ -580,7 +612,7 @@ function getSpreadsheet_() {
     SCRIPT_PROPERTIES.setProperty(SPREADSHEET_ID_KEY, active.getId());
     return active;
   }
-  throw new Error('Spreadsheet ID is not set. Add SPREADSHEET_ID in Script Properties.');
+  throw new Error('ملف البيانات غير مضبوط. افتح إعدادات السكربت وأضف رقم ملف البيانات.');
 }
 
 function ensureHeaders_(sheet, headers) {
@@ -597,10 +629,14 @@ function headerMap_(sheet) {
 }
 
 function assertHeadersMatch_(sheetName, currentHeaders, requiredHeaders) {
-  if (!requiredHeaders) throw new Error('Unknown sheet contract: ' + sheetName);
+  if (!requiredHeaders) throw new Error('شكل جدول غير معروف في قاعدة البيانات.');
+  const optionalTrailing = OPTIONAL_TRAILING_HEADERS[sheetName] || [];
+  const optionalStart = requiredHeaders.length - optionalTrailing.length;
   for (let index = 0; index < requiredHeaders.length; index++) {
+    const isOptionalTrailing = index >= optionalStart && optionalTrailing.indexOf(requiredHeaders[index]) !== -1;
+    if (isOptionalTrailing && !currentHeaders[index]) continue;
     if (currentHeaders[index] !== requiredHeaders[index]) {
-      throw new Error('Invalid headers in sheet ' + sheetName + '. Expected: ' + requiredHeaders.join(', '));
+      throw new Error('أعمدة قاعدة البيانات غير مطابقة للشكل المطلوب.');
     }
   }
 }
@@ -630,7 +666,7 @@ function ensureDefaultSettings_() {
 
 function defaultSettings_() {
   return [
-    { key: 'event_name', value: 'Remontada Fantasy 2026' },
+    { key: 'event_name', value: 'ريمونتادا 2026' },
     { key: 'timezone', value: 'Africa/Cairo' },
     { key: 'display_current_day', value: 'اليوم الثاني' },
     { key: 'display_current_activity', value: 'المحاضرة الثانية' },
@@ -666,12 +702,73 @@ function collectSettingsList_(settings, prefix, count) {
   return values;
 }
 
+function scoringRulesSeed_() {
+  return [
+    scoringRule_('SR001', 'الحياة الروحية', 'حضور القداس كامل', 25, 'الفرد', false, '', 1),
+    scoringRule_('SR002', 'الحياة الروحية', 'حضور التسبحة', 20, 'الفرد', false, '', 2),
+    scoringRule_('SR003', 'الحياة الروحية', 'حضور صلاة باكر أو العشية', 15, 'الفرد', false, '', 3),
+    scoringRule_('SR004', 'الحياة الروحية', 'الالتزام أثناء الصلاة بدون تشتيت', 10, 'الفرد', false, '', 4),
+    scoringRule_('SR005', 'المحاضرات', 'إجابة صحيحة', 10, 'الفرد', true, '', 5),
+    scoringRule_('SR006', 'المحاضرات', 'أول إجابة صحيحة', 15, 'الفرد', true, '', 6),
+    scoringRule_('SR007', 'المحاضرات', 'مشاركة أو سؤال مميز', 10, 'الفرد', true, '', 7),
+    scoringRule_('SR008', 'المحاضرات', 'حفظ آية أو اقتباس', 15, 'الفرد', true, '', 8),
+    scoringRule_('SR009', 'المشاركة', 'المشاركة في ورشة أو عمل جماعي', 15, 'الفرد', true, '', 9),
+    scoringRule_('SR010', 'المشاركة', 'قيادة المجموعة أو عرض الفكرة', 20, 'الفرد', true, '', 10),
+    scoringRule_('SR011', 'الأنشطة', 'الفوز في نشاط', 30, 'الفريق', false, '', 11),
+    scoringRule_('SR012', 'الأنشطة', 'المركز الثاني', 20, 'الفريق', false, '', 12),
+    scoringRule_('SR013', 'الأنشطة', 'اللعب بروح رياضية', 10, 'الفريق', false, '', 13),
+    scoringRule_('SR014', 'الالتزام', 'الحضور في المعاد', 10, 'الفرد', false, '', 14),
+    scoringRule_('SR015', 'الالتزام', 'الفريق كامل حاضر قبل الموعد', 20, 'الفريق', false, '', 15),
+    scoringRule_('SR016', 'النظام', 'نظافة الغرفة', 20, 'الفريق', false, '', 16),
+    scoringRule_('SR017', 'النظام', 'نظافة مكان النشاط', 10, 'الفريق', false, '', 17),
+    scoringRule_('SR018', 'الروح', 'مساعدة فريق آخر', 15, 'الفريق', false, '', 18),
+    scoringRule_('SR019', 'الروح', 'تشجيع إيجابي', 10, 'الفريق', false, '', 19)
+  ];
+}
+
+function scoringRule_(id, category, reason, points, appliesTo, captainEligible, description, order) {
+  return {
+    id: id,
+    category: category,
+    reason: reason,
+    default_points: points,
+    applies_to: appliesTo,
+    captain_eligible: captainEligible,
+    active: true,
+    description: description || '',
+    display_order: order
+  };
+}
+
+function normalizeScoringRule_(rule) {
+  return {
+    id: sanitizeText_(rule.id || '', 30),
+    category: sanitizeText_(rule.category || '', 80),
+    reason: sanitizeText_(rule.reason || '', 160),
+    default_points: number_(rule.default_points),
+    applies_to: sanitizeText_(rule.applies_to || '', 30),
+    captain_eligible: boolean_(rule.captain_eligible),
+    active: isActive_(rule.active),
+    description: sanitizeText_(rule.description || '', 240),
+    display_order: number_(rule.display_order)
+  };
+}
+
+function validateScoringRule_(scoringRuleId, reason) {
+  const rule = readRows_('ScoringRules').filter(function (item) {
+    return item.id === scoringRuleId && isActive_(item.active);
+  })[0];
+  if (!rule) throw new Error('قاعدة النقاط غير موجودة أو غير نشطة.');
+  if (reason && sanitizeText_(rule.reason || '', 160) !== reason) throw new Error('سبب النقاط لا يطابق قاعدة النقاط المختارة.');
+  return normalizeScoringRule_(rule);
+}
+
 function player_(id, name, teamId, position, captain, vice) {
   return { id: id, player_name: name, team_id: teamId, image: '', position: position, is_captain: captain, is_vice_captain: vice, active: true };
 }
 
 function tx_(id, teamId, playerId, base, multiplier, finalPoints, reason, activity, type) {
-  return { id: id, created_at: new Date(Date.now() - Math.floor(Math.random() * 3600000)).toISOString(), team_id: teamId, player_id: playerId, base_points: base, multiplier: multiplier, final_points: finalPoints, reason: reason, activity: activity, type: type, power_up: '', added_by: 'النظام', reversed_transaction_id: '', status: 'ACTIVE' };
+  return { id: id, created_at: new Date(Date.now() - Math.floor(Math.random() * 3600000)).toISOString(), team_id: teamId, player_id: playerId, base_points: base, multiplier: multiplier, final_points: finalPoints, reason: reason, activity: activity, type: type, power_up: '', added_by: 'النظام', reversed_transaction_id: '', status: 'ACTIVE', scoring_rule_id: '' };
 }
 
 function parseRequest_(e) {
@@ -681,14 +778,14 @@ function parseRequest_(e) {
       const payload = JSON.parse(params.payload);
       Object.keys(payload).forEach(function (key) { params[key] = payload[key]; });
     } catch (error) {
-      throw new Error('Invalid payload JSON.');
+      throw new Error('بيانات الطلب غير صالحة.');
     }
   } else if (e && e.postData && e.postData.contents && e.postData.type === 'application/json') {
     try {
       const payload = JSON.parse(e.postData.contents);
       Object.keys(payload).forEach(function (key) { params[key] = payload[key]; });
     } catch (error) {
-      throw new Error('Invalid JSON body.');
+      throw new Error('محتوى الطلب غير صالح.');
     }
   }
   return params;

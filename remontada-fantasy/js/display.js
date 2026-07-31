@@ -9,6 +9,7 @@
     previousPoints: {},
     latestData: null,
     displayMeta: {},
+    scoringRules: [],
     players: [],
     playerIndex: 0,
     insightIndex: 0,
@@ -36,7 +37,7 @@
     initClock();
     state.timers.push(window.setInterval(loadDisplay, window.Remontada.config.DISPLAY_REFRESH_MS || 5000));
     state.timers.push(window.setInterval(renderTopPlayerPanel, 10000));
-    state.timers.push(window.setInterval(renderInsightStage, 8000));
+    state.timers.push(window.setInterval(renderInsightStage, 6000));
     state.timers.push(window.setInterval(showIdleQuote, 30000));
     window.addEventListener('beforeunload', cleanupTimers, { once: true });
   }
@@ -48,11 +49,13 @@
       const responses = await Promise.all([
         window.Remontada.apiRequest('getLeaderboard', { method: 'GET', data: { limit: 14 } }),
         window.Remontada.apiRequest('getPlayers', { method: 'GET' }),
-        window.Remontada.apiRequest('getDisplayMeta', { method: 'GET' })
+        window.Remontada.apiRequest('getDisplayMeta', { method: 'GET' }),
+        window.Remontada.apiRequest('getScoringRules', { method: 'GET' }).catch(function () { return { data: [] }; })
       ]);
       const data = responses[0].data || {};
       state.players = responses[1].data || [];
       state.displayMeta = responses[2].data || {};
+      state.scoringRules = responses[3].data || [];
       state.latestData = data;
       renderRankingCards(data.teams || [], data.recent_transactions || []);
       evaluateSpecialMoments(data);
@@ -345,6 +348,7 @@
     const topPlayer = topPlayers[0];
     const powerCount = recent.filter(function (transaction) { return transaction.power_up; }).length;
     const quotes = getDisplayQuotes();
+    const scoringScene = getScoringRuleScene();
     const scenes = [
       { label: 'Leaderboard', text: leader ? 'المتصدر الآن: ' + leader.team_name + ' برصيد ' + window.Remontada.formatPoints(leader.total_points) + ' نقطة' : 'الترتيب قيد التحميل' },
       { label: 'Top Players', text: topPlayer ? 'أفضل لاعب الآن: ' + topPlayer.player_name + ' من ' + topPlayer.team_name : 'لم تظهر نقاط اللاعبين بعد' },
@@ -354,9 +358,26 @@
       { label: 'Power-Up Status', text: powerCount ? 'تم تفعيل ' + powerCount + ' Power-up في آخر الأحداث' : 'كل Power-up ممكن يغير مسار السباق' },
       { label: 'Countdown', text: document.querySelector('[data-countdown]') ? 'متبقي للنشاط التالي: ' + document.querySelector('[data-countdown]').textContent.replace('Starts in ', '') : 'استعد للنشاط التالي' }
     ];
+    if (scoringScene) scenes.splice(3, 0, scoringScene);
     if (advance !== false) state.insightIndex = (state.insightIndex + 1) % scenes.length;
     const scene = scenes[state.insightIndex % scenes.length];
+    stage.classList.toggle('scoring-slide', scene.type === 'scoring-rule');
     stage.innerHTML = '<span class="insight-label">' + window.Remontada.escapeHtml(scene.label) + '</span><strong>' + window.Remontada.escapeHtml(scene.text) + '</strong>';
+  }
+
+  function getScoringRuleScene() {
+    if (!state.scoringRules.length) return null;
+    const rule = state.scoringRules[Math.floor(state.insightIndex / 2) % state.scoringRules.length];
+    return {
+      label: 'فرصة نقاط',
+      text: rule.reason + ' ' + signedDisplayPoints(rule.default_points),
+      type: 'scoring-rule'
+    };
+  }
+
+  function signedDisplayPoints(value) {
+    const points = Number(value || 0);
+    return (points > 0 ? '+' : '') + window.Remontada.formatPoints(points) + ' نقطة';
   }
 
   function renderTicker(data) {

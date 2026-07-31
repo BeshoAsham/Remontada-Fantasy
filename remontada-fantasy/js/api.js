@@ -123,9 +123,22 @@
   function getDemoState() {
     try {
       const stored = window.localStorage.getItem(demoStorageKey);
-      if (stored) return JSON.parse(stored);
+      if (stored) return migrateDemoState(JSON.parse(stored));
     } catch (error) {}
     const state = createDemoState();
+    saveDemoState(state);
+    return state;
+  }
+
+  function migrateDemoState(state) {
+    if (!state.scoringRules) {
+      state.scoringRules = defaultScoringRules();
+      saveDemoState(state);
+    }
+    state.transactions = (state.transactions || []).map(function (transaction) {
+      if (!Object.prototype.hasOwnProperty.call(transaction, 'scoring_rule_id')) transaction.scoring_rule_id = '';
+      return transaction;
+    });
     saveDemoState(state);
     return state;
   }
@@ -160,7 +173,7 @@
     ];
     const powerUps = [];
     teams.forEach(function (team) { (config.POWER_UPS || []).forEach(function (power) { powerUps.push({ id: team.id + '-' + power.value.replace(/\s+/g, '-').toUpperCase(), team_id: team.id, power_name: power.value, used: false, used_at: '', used_by: '' }); }); });
-    return { teams: teams, players: players, transactions: transactions, powerUps: powerUps };
+    return { teams: teams, players: players, transactions: transactions, powerUps: powerUps, scoringRules: defaultScoringRules() };
   }
 
   function p(id, name, teamId, position, captain, vice) {
@@ -168,8 +181,37 @@
   }
 
   function t(id, time, teamId, playerId, base, multiplier, finalPoints, reason, activity, type) {
-    return { id: id, created_at: new Date(time).toISOString(), team_id: teamId, player_id: playerId, base_points: base, multiplier: multiplier, final_points: finalPoints, reason: reason, activity: activity, type: type, power_up: '', added_by: 'النظام', reversed_transaction_id: '', status: 'ACTIVE' };
+    return { id: id, created_at: new Date(time).toISOString(), team_id: teamId, player_id: playerId, base_points: base, multiplier: multiplier, final_points: finalPoints, reason: reason, activity: activity, type: type, power_up: '', added_by: 'النظام', reversed_transaction_id: '', status: 'ACTIVE', scoring_rule_id: '' };
   }
+
+  function defaultScoringRules() {
+    return [
+      sr('SR001', 'الحياة الروحية', 'حضور القداس كامل', 25, 'الفرد', false, '', 1),
+      sr('SR002', 'الحياة الروحية', 'حضور التسبحة', 20, 'الفرد', false, '', 2),
+      sr('SR003', 'الحياة الروحية', 'حضور صلاة باكر أو العشية', 15, 'الفرد', false, '', 3),
+      sr('SR004', 'الحياة الروحية', 'الالتزام أثناء الصلاة بدون تشتيت', 10, 'الفرد', false, '', 4),
+      sr('SR005', 'المحاضرات', 'إجابة صحيحة', 10, 'الفرد', true, '', 5),
+      sr('SR006', 'المحاضرات', 'أول إجابة صحيحة', 15, 'الفرد', true, '', 6),
+      sr('SR007', 'المحاضرات', 'مشاركة أو سؤال مميز', 10, 'الفرد', true, '', 7),
+      sr('SR008', 'المحاضرات', 'حفظ آية أو اقتباس', 15, 'الفرد', true, '', 8),
+      sr('SR009', 'المشاركة', 'المشاركة في ورشة أو عمل جماعي', 15, 'الفرد', true, '', 9),
+      sr('SR010', 'المشاركة', 'قيادة المجموعة أو عرض الفكرة', 20, 'الفرد', true, '', 10),
+      sr('SR011', 'الأنشطة', 'الفوز في نشاط', 30, 'الفريق', false, '', 11),
+      sr('SR012', 'الأنشطة', 'المركز الثاني', 20, 'الفريق', false, '', 12),
+      sr('SR013', 'الأنشطة', 'اللعب بروح رياضية', 10, 'الفريق', false, '', 13),
+      sr('SR014', 'الالتزام', 'الحضور في المعاد', 10, 'الفرد', false, '', 14),
+      sr('SR015', 'الالتزام', 'الفريق كامل حاضر قبل الموعد', 20, 'الفريق', false, '', 15),
+      sr('SR016', 'النظام', 'نظافة الغرفة', 20, 'الفريق', false, '', 16),
+      sr('SR017', 'النظام', 'نظافة مكان النشاط', 10, 'الفريق', false, '', 17),
+      sr('SR018', 'الروح', 'مساعدة فريق آخر', 15, 'الفريق', false, '', 18),
+      sr('SR019', 'الروح', 'تشجيع إيجابي', 10, 'الفريق', false, '', 19)
+    ];
+  }
+
+  function sr(id, category, reason, points, appliesTo, captainEligible, description, order) {
+    return { id: id, category: category, reason: reason, default_points: points, applies_to: appliesTo, captain_eligible: captainEligible, active: true, description: description || '', display_order: order };
+  }
+
   async function demoRequest(action, method, data) {
     await delay(180);
     const state = getDemoState();
@@ -187,6 +229,7 @@
         const teamId = String(data.team_id || '').toUpperCase();
         result = state.powerUps.filter(function (power) { return !teamId || power.team_id === teamId; });
       }
+      else if (action === 'getScoringRules') result = demoScoringRules(state, data);
       else if (action === 'getDisplayMeta') result = demoDisplayMeta();
       else if (action === 'login') result = demoLogin(data);
       else throw new Error('طلب تجريبي غير مدعوم.');
@@ -274,6 +317,22 @@
     };
   }
 
+  function demoScoringRules(state, data) {
+    const category = String(data.category || '').trim();
+    return (state.scoringRules || defaultScoringRules()).filter(function (rule) {
+      return active(rule) && (!category || rule.category === category);
+    }).sort(function (a, b) {
+      return Number(a.display_order || 0) - Number(b.display_order || 0);
+    }).map(function (rule) {
+      return Object.assign({}, rule, {
+        default_points: Number(rule.default_points || 0),
+        captain_eligible: truthy(rule.captain_eligible),
+        active: active(rule),
+        display_order: Number(rule.display_order || 0)
+      });
+    });
+  }
+
   function demoAddTransaction(state, data) {
     requireDemoSession(data);
     const teamId = String(data.team_id || '').toUpperCase();
@@ -286,7 +345,13 @@
     if (!Number.isFinite(base) || base === 0) throw new Error('النقاط يجب أن تكون رقما غير صفري.');
     const reason = String(data.reason || '').trim();
     const activity = String(data.activity || '').trim();
+    const scoringRuleId = String(data.scoring_rule_id || '').trim();
     if (!reason || !activity) throw new Error('السبب والنشاط مطلوبان.');
+    if (scoringRuleId) {
+      const rule = (state.scoringRules || []).filter(function (item) { return item.id === scoringRuleId && active(item); })[0];
+      if (!rule) throw new Error('قاعدة النقاط غير موجودة أو غير نشطة.');
+      if (rule.reason !== reason) throw new Error('سبب النقاط لا يطابق قاعدة النقاط المختارة.');
+    }
     let player = null;
     if (playerId) {
       player = state.players.filter(function (item) { return item.id === playerId && item.team_id === teamId && active(item); })[0];
@@ -310,7 +375,7 @@
       power.used_at = new Date().toISOString();
       power.used_by = String(data.added_by || 'مسؤول تجريبي');
     }
-    const transaction = { id: id, created_at: new Date().toISOString(), team_id: teamId, player_id: playerId, base_points: base, multiplier: round(multiplier), final_points: round(finalPoints), reason: reason, activity: activity, type: data.type || (playerId ? 'manual' : 'team'), power_up: powerName, added_by: String(data.added_by || 'مسؤول تجريبي'), reversed_transaction_id: '', status: 'ACTIVE' };
+    const transaction = { id: id, created_at: new Date().toISOString(), team_id: teamId, player_id: playerId, base_points: base, multiplier: round(multiplier), final_points: round(finalPoints), reason: reason, activity: activity, type: data.type || (playerId ? 'manual' : 'team'), power_up: powerName, added_by: String(data.added_by || 'مسؤول تجريبي'), reversed_transaction_id: '', status: 'ACTIVE', scoring_rule_id: scoringRuleId };
     state.transactions.push(transaction);
     return { transaction: transaction };
   }
@@ -323,7 +388,7 @@
     if (target.type === 'undo') throw new Error('لا يمكن التراجع عن حركة تراجع.');
     if (state.transactions.some(function (item) { return txActive(item) && item.reversed_transaction_id === targetId; })) throw new Error('تم التراجع عن هذه الحركة بالفعل.');
     const finalPoints = round(-Number(target.final_points || 0));
-    const transaction = { id: data.undo_transaction_id || makeTransactionId('UNDO'), created_at: new Date().toISOString(), team_id: target.team_id, player_id: target.player_id, base_points: finalPoints, multiplier: 1, final_points: finalPoints, reason: 'تراجع عن: ' + target.reason, activity: target.activity || 'تراجع إداري', type: 'undo', power_up: '', added_by: String(data.added_by || 'مسؤول تجريبي'), reversed_transaction_id: target.id, status: 'ACTIVE' };
+    const transaction = { id: data.undo_transaction_id || makeTransactionId('UNDO'), created_at: new Date().toISOString(), team_id: target.team_id, player_id: target.player_id, base_points: finalPoints, multiplier: 1, final_points: finalPoints, reason: 'تراجع عن: ' + target.reason, activity: target.activity || 'تراجع إداري', type: 'undo', power_up: '', added_by: String(data.added_by || 'مسؤول تجريبي'), reversed_transaction_id: target.id, status: 'ACTIVE', scoring_rule_id: '' };
     state.transactions.push(transaction);
     return { transaction: transaction };
   }
@@ -405,6 +470,7 @@
   }
 
   function active(item) { return item.active === true || String(item.active).toLowerCase() === 'true' || String(item.active).toLowerCase() === 'active'; }
+  function truthy(value) { return value === true || String(value).toLowerCase() === 'true' || String(value) === '1'; }
   function txActive(item) { return String(item.status || 'ACTIVE').toUpperCase() === 'ACTIVE'; }
   function round(value) { return Math.round(Number(value || 0) * 100) / 100; }
   function byDateDesc(a, b) { return new Date(b.created_at).getTime() - new Date(a.created_at).getTime(); }

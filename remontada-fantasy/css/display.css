@@ -750,6 +750,24 @@
 }
 .insight-label { position: relative; z-index: 1; flex: 0 0 auto; }
 
+.insight-stage.scoring-slide {
+  border-color: rgba(253,185,19,0.42);
+  background:
+    linear-gradient(135deg, rgba(253,185,19,0.16), rgba(249,115,22,0.08)),
+    rgba(7, 20, 42, 0.86);
+}
+
+.insight-stage.scoring-slide .insight-label {
+  color: var(--navy-950);
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--gold), var(--orange));
+  padding: 8px 12px;
+}
+
+.insight-stage.scoring-slide .insight-label::before {
+  background: var(--navy-950);
+}
+
 .sports-ticker {
   display: flex;
   align-items: stretch;
